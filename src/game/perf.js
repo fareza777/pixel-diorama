@@ -5,10 +5,34 @@ export const TIERS = {
   // v1.3: crisper outlines, far less aerial haze, a much softer miniature blur (off by default) and cheap
   // edge smoothing (aa). art: art pixels on the short side of the screen (more = sharper but heavier;
   // measured on a Snapdragon 680 phone: 540 art pixels ran at 21 fps on Medium, 360 at 32)
-  low: { name: 'Low', shadow: 1024, shadowEvery: 2, bloom: 0, mirror: false, lights: 2, grass: 0.35, smoke: false, outline: 0.55, ambient: 0.4, tilt: 0, haze: 0.03, split: 0.15, aa: 0.8, art: 400 },
-  medium: { name: 'Medium', shadow: 1024, shadowEvery: 1, bloom: 0.6, mirror: false, lights: 4, grass: 0.7, smoke: true, outline: 0.6, ambient: 0.7, tilt: 0.25, haze: 0.04, split: 0.2, aa: 1, art: 400 },
-  high: { name: 'High', shadow: 2048, shadowEvery: 1, bloom: 0.7, mirror: true, lights: 6, grass: 1, smoke: true, outline: 0.6, ambient: 1, tilt: 0.3, haze: 0.05, split: 0.22, aa: 1, art: 540 },
+  low: { name: 'Low', shadow: 'low', bloom: 0, mirror: false, lights: 6, grass: 0.35, smoke: false, outline: 0.55, ambient: 0.4, tilt: 0, haze: 0.03, split: 0.15, aa: 0.8, art: 400 },
+  medium: { name: 'Medium', shadow: 'medium', bloom: 0.6, mirror: false, lights: 10, grass: 0.7, smoke: true, outline: 0.6, ambient: 0.7, tilt: 0.25, haze: 0.04, split: 0.2, aa: 1, art: 400 },
+  high: { name: 'High', shadow: 'high', bloom: 0.7, mirror: true, lights: 16, grass: 1, smoke: true, outline: 0.6, ambient: 1, tilt: 0.3, haze: 0.05, split: 0.22, aa: 1, art: 540 },
 };
+
+// Dedicated shadow quality options (v1.3.1): selectable independently of graphics quality.
+export const SHADOW_PRESETS = {
+  off: { name: 'Off', enabled: false, size: 512, every: 1, type: 'basic', radius: 1.0 },
+  low: { name: 'Low', enabled: true, size: 1024, every: 2, type: 'pcf', radius: 1.0 },
+  medium: { name: 'Medium', enabled: true, size: 1024, every: 1, type: 'pcf', radius: 1.25 },
+  high: { name: 'High', enabled: true, size: 2048, every: 1, type: 'pcf', radius: 1.45 },
+  ultra: { name: 'Ultra', enabled: true, size: 4096, every: 1, type: 'pcf', radius: 1.85 },
+};
+
+// Night light draw distance presets (v1.3.1): control both the 3D PointLight pool/radius and the
+// island-wide night light map so towns stay warmly lit across the whole screen even when zoomed out.
+export const LIGHT_RANGE_PRESETS = {
+  normal: { name: 'Normal', mult: 1.0, dist: 7.2, decay: 1.75, mapAmt: 0.55 },
+  far: { name: 'Far', mult: 1.25, dist: 9.2, decay: 1.65, mapAmt: 0.72 },
+  full: { name: 'Full', mult: 1.5, dist: 11.5, decay: 1.55, mapAmt: 0.9 },
+};
+
+export function resolveShadow(tier, shadowSetting = 'auto', shadowStyle = 'soft') {
+  const key = shadowSetting && shadowSetting !== 'auto' && SHADOW_PRESETS[shadowSetting] ? shadowSetting : TIERS[tier]?.shadow || 'medium';
+  const base = SHADOW_PRESETS[key] || SHADOW_PRESETS.medium;
+  const type = !base.enabled ? 'basic' : shadowStyle === 'crisp' ? 'basic' : 'pcf';
+  return { ...base, key, type, radius: type === 'basic' ? 1.0 : base.radius };
+}
 // Below the low tier the game gives up detail in this order (Perf.extraPixel):
 //   1 = drop the crease highlights (the costliest part of the pixel pass), same resolution
 //   2 = one step bigger art pixels

@@ -1451,6 +1451,9 @@ export class UI {
       <div class="setting"><span>Ambience volume</span><div class="segs">${opt('volume', 0.3, 'Low')}${opt('volume', 0.7, 'Medium')}${opt('volume', 1, 'High')}</div></div>
       <div class="setting"><span>Effects volume</span><div class="segs">${opt('sfx', 0.4, 'Low')}${opt('sfx', 0.9, 'Medium')}${opt('sfx', 1.4, 'High')}</div></div>
       <div class="setting"><span>Graphics quality</span><div class="segs">${opt('quality', 'auto', 'Auto')}${opt('quality', 'low', 'Low')}${opt('quality', 'medium', 'Medium')}${opt('quality', 'high', 'High')}</div></div>
+      <div class="setting"><span>Shadow quality</span><div class="segs">${opt('shadows', 'auto', 'Auto')}${opt('shadows', 'off', 'Off')}${opt('shadows', 'low', 'Low')}${opt('shadows', 'medium', 'Medium')}${opt('shadows', 'high', 'High')}${opt('shadows', 'ultra', 'Ultra')}</div></div>
+      <div class="setting"><span>Shadow edges</span><div class="segs">${opt('shadowStyle', 'soft', 'Soft')}${opt('shadowStyle', 'crisp', 'Crisp')}</div></div>
+      <div class="setting"><span>Night light range</span><div class="segs">${opt('lightRange', 'normal', 'Normal')}${opt('lightRange', 'far', 'Far')}${opt('lightRange', 'full', 'Full')}</div></div>
       <div class="setting"><span>Pixel size</span><div class="segs">${opt('pixel', 0.75, 'Fine')}${opt('pixel', 1, 'Medium')}${opt('pixel', 1.4, 'Chunky')}</div></div>
       <div class="setting"><span>Game speed</span><div class="segs">${opt('speed', 1, '1x')}${opt('speed', 2, '2x')}${opt('speed', 3, '3x')}</div></div>
       <div class="setting"><span>Vibration</span><div class="segs">${opt('haptics', true, 'On')}${opt('haptics', false, 'Off')}</div></div>

@@ -403,21 +403,36 @@ export class Interior {
   _buildLights() {
     this.hemi = new THREE.HemisphereLight('#dfe8ff', '#6b5a4a', 0.8);
     this.sun = new THREE.DirectionalLight('#fff0d8', 1.2);
-    this.sun.castShadow = true;
     const S = Math.max(this.W, this.D) * CELL * 0.75;
     Object.assign(this.sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 0.5, far: 20 });
-    this.sun.shadow.mapSize.set(1024, 1024);
-    this.sun.shadow.bias = -0.0008;
-    this.sun.shadow.normalBias = 0.02;
+    this.applyShadowConfig(this._shadowCfg);
     this.root.add(this.hemi, this.sun, this.sun.target);
-    const n = Math.max(1, Math.min(3, this.world.quality.lights));
+    const n = Math.max(2, Math.min(4, this.world.quality.lights));
     this.pool = [];
     for (let k = 0; k < n; k++) {
-      const l = new THREE.PointLight('#ffbe6b', 0, 2.6, 2);
+      const l = new THREE.PointLight('#ffbe6b', 0, 3.2, 1.8);
       this.root.add(l);
       this.pool.push(l);
     }
     this._assignLights();
+  }
+
+  applyShadowConfig(cfg) {
+    this._shadowCfg = cfg || this._shadowCfg;
+    if (!this.sun) return;
+    const c = this._shadowCfg || { enabled: true, size: 1024, type: 'pcf', radius: 1.25 };
+    this.sun.castShadow = !!c.enabled;
+    const sz = Math.max(512, Math.min(2048, c.size || 1024));
+    if (this.sun.shadow.mapSize.x !== sz) {
+      this.sun.shadow.mapSize.set(sz, sz);
+      if (this.sun.shadow.map) {
+        this.sun.shadow.map.dispose();
+        this.sun.shadow.map = null;
+      }
+    }
+    this.sun.shadow.radius = c.type === 'basic' ? 1.0 : Math.min(1.6, c.radius || 1.25);
+    this.sun.shadow.bias = c.type === 'basic' ? -0.0006 : -0.00045;
+    this.sun.shadow.normalBias = sz >= 2048 ? 0.015 : 0.022;
   }
 
   _assignLights() {
@@ -804,6 +819,7 @@ export class Interior {
     shared.uRain.value = 0;
     shared.uWindStrength.value = 0.04;
     shared.uLamps.value = this.lampLevel;
+    if (shared.uLightMapAmt) shared.uLightMapAmt.value = 0;
   }
 
   // ---------------------------------------------------------------- taps

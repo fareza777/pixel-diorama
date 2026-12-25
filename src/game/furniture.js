@@ -340,30 +340,43 @@ export const FURNITURE = {
   barrel: {
     name: 'Water Barrel', cat: 'kitchen', icon: 'kitchen', size: [1, 1], cost: { coins: 25, wood: 4 }, comfort: 1, unlock: 1,
     build(b) {
-      b.cyl(0.15, 0.13, 0.38, W, 0, 0, 0, {}, 'rough', 10);
+      b.cyl(0.145, 0.13, 0.32, W, 0, 0, 0, {}, 'rough', 10);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        b.box(0.024, 0.065, 0.095, W, Math.cos(a) * 0.138, 0.32, Math.sin(a) * 0.138, { ry: -a }, 'rough');
+      }
       for (const y of [0.06, 0.3]) b.cyl(0.155, 0.155, 0.03, IRON, 0, y, 0, {}, 'smooth', 10);
-      b.cyl(0.13, 0.13, 0.01, '#5fb8d8', 0, 0.37, 0, {}, 'smooth', 10);
+      b.cyl(0.128, 0.128, 0.035, '#5fb8d8', 0, 0.32, 0, {}, 'smooth', 10);
     },
   },
   bathtub: {
     name: 'Bathtub', cat: 'bath', icon: 'bath', size: [2, 1], cost: { coins: 260, ore: 4, glass: 2 }, comfort: 7, unlock: 6,
     build(b) {
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.ball(0.035, BRASS, sx * 0.32, 0.03, sz * 0.13, {}, 'smooth', 0);
-      b.box(0.82, 0.26, 0.38, '#f4f6fb', 0, 0.04, 0, {}, 'smooth');
-      b.box(0.7, 0.02, 0.28, '#7fd6ee', 0, 0.26, 0, {}, 'smooth');
-      for (let k = 0; k < 6; k++) b.ball(0.035 + (k % 3) * 0.01, '#ffffff', -0.2 + k * 0.08, 0.29, (k % 2 ? 0.05 : -0.04), {}, 'smooth', 0);
+      // hollow porcelain tub walls so the blue bathwater is cleanly visible inside
+      b.box(0.82, 0.06, 0.38, '#f4f6fb', 0, 0.04, 0, {}, 'smooth');
+      b.box(0.82, 0.2, 0.055, '#f4f6fb', 0, 0.1, -0.1625, {}, 'smooth');
+      b.box(0.82, 0.2, 0.055, '#f4f6fb', 0, 0.1, 0.1625, {}, 'smooth');
+      b.box(0.06, 0.2, 0.27, '#f4f6fb', -0.38, 0.1, 0, {}, 'smooth');
+      b.box(0.06, 0.2, 0.27, '#f4f6fb', 0.38, 0.1, 0, {}, 'smooth');
+      b.box(0.7, 0.15, 0.27, '#7fd6ee', 0, 0.1, 0, {}, 'smooth');
+      for (let k = 0; k < 6; k++) b.ball(0.035 + (k % 3) * 0.01, '#ffffff', -0.2 + k * 0.08, 0.27, (k % 2 ? 0.05 : -0.04), {}, 'smooth', 0);
       b.box(0.05, 0.1, 0.05, '#c9ccd4', 0.36, 0.3, 0, {}, 'smooth');
-      b.ball(0.035, '#ffd23d', 0.15, 0.29, 0.06, {}, 'smooth', 0);
+      b.ball(0.035, '#ffd23d', 0.15, 0.27, 0.06, {}, 'smooth', 0);
     },
   },
   basin: {
     name: 'Washbasin', cat: 'bath', icon: 'bath', size: [1, 1], cost: { coins: 90, stone: 3, glass: 1 }, comfort: 2, unlock: 3,
     build(b) {
       b.cyl(0.05, 0.07, 0.3, '#e9eef4', 0, 0, -0.06, {}, 'smooth', 8);
-      b.cyl(0.15, 0.1, 0.07, '#f4f6fb', 0, 0.3, -0.06, {}, 'smooth', 12);
-      b.cyl(0.12, 0.12, 0.01, '#7fd6ee', 0, 0.36, -0.06, {}, 'smooth', 12);
+      b.cyl(0.145, 0.1, 0.045, '#f4f6fb', 0, 0.3, -0.06, {}, 'smooth', 12);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        b.box(0.025, 0.038, 0.095, '#f4f6fb', Math.cos(a) * 0.135, 0.345, -0.06 + Math.sin(a) * 0.135, { ry: -a }, 'smooth');
+      }
+      b.cyl(0.125, 0.125, 0.022, '#7fd6ee', 0, 0.345, -0.06, {}, 'smooth', 12);
       b.box(0.22, 0.28, 0.02, '#c9ccd4', 0, 0.44, -0.2, {}, 'smooth');
-      b.box(0.18, 0.24, 0.01, '#bfe3ff', 0, 0.46, -0.19, {}, 'smooth');
+      b.box(0.18, 0.24, 0.01, '#bfe3ff', 0, 0.46, -0.188, {}, 'smooth');
     },
   },
 

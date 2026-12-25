@@ -31,7 +31,45 @@ export const mats = {
     ),
   glow: (color = '#ffc36b', power = 5, day = '#2a3247', always = false) =>
     sharedMat(`glow:${color}:${power}:${day}:${always}`, () => toon(day, { emissive: color, emissiveIntensity: power, lamp: !always, noise: 0, snow: 0, wet: 0 })),
-  water: () => sharedMat('fwater', () => toon('#6fd0e8', { emissive: '#2a7fa8', emissiveIntensity: 0.25, noise: 0.05, snow: 0, wet: 0 })),
+  water: () => sharedMat('fwater', () => toon('#6fd0e8', { emissive: '#2a7fa8', emissiveIntensity: 0.18, noise: 0.04, snow: 0, wet: 0 })),
+  waterFoam: () => sharedMat('ffoam', () => toon('#dcf6ff', { emissive: '#7ad8f0', emissiveIntensity: 0.2, noise: 0.03, snow: 0, wet: 0 })),
+  fountainRipple: () =>
+    sharedMat('fripple', () =>
+      fxMaterial({
+        vertexShader: /* glsl */`
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */`
+          uniform float uTime;
+          uniform float uDaylight;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 0.96 || r < 0.24) discard;
+            float a = 0.0;
+            for (int k = 0; k < 2; k++) {
+              float ph = fract(uTime * 0.72 + float(k) * 0.5);
+              float rad = 0.26 + ph * 0.68;
+              float ring = smoothstep(0.065, 0.0, abs(r - rad));
+              a += ring * (1.0 - ph) * smoothstep(0.0, 0.15, ph) * 0.68;
+            }
+            // gentle foam dots where the four falling spouts hit the lower basin
+            for (int k = 0; k < 4; k++) {
+              float ang = float(k) * 1.5707963;
+              float d = length(p - vec2(cos(ang), sin(ang)) * 0.74);
+              float ph = fract(uTime * 1.35 + float(k) * 0.25);
+              a += smoothstep(0.055, 0.0, abs(d - ph * 0.17)) * (1.0 - ph) * 0.55;
+            }
+            a *= smoothstep(0.96, 0.84, r);
+            if (a < 0.03) discard;
+            vec3 col = mix(vec3(0.55, 0.82, 0.96), vec3(0.92, 0.99, 1.0), uDaylight);
+            gl_FragColor = vec4(col, clamp(a, 0.0, 0.78));
+            gNormal = vec4(0.0);
+          }`,
+        uniforms: { uTime: shared.uTime, uDaylight: shared.uDaylight },
+      }),
+    ),
 };
 
 // ---------------------------------------------------------------- builder
@@ -634,18 +672,23 @@ function toko(b, c, level, biome) {
 }
 
 function sumur(b, c) {
-  b.cyl(0.22, 0.24, 0.2, c.stone, 0, 0, 0, {}, 'rough', 10);
-  b.cyl(0.17, 0.17, 0.02, '#3f8fc2', 0, 0.17, 0, {}, 'smooth', 10);
-  for (const x of [-0.2, 0.2]) b.box(0.035, 0.42, 0.035, WOOD_D, x, 0.1, 0);
-  b.prism(0.5, 0.36, 0.14, c.roof, 0, 0.5, 0);
-  b.cyl(0.015, 0.015, 0.42, WOOD, 0, 0.4, 0, { rz: Math.PI / 2 });
-  b.cyl(0.04, 0.035, 0.07, '#8a5a38', 0.05, 0.27, 0);
+  b.cyl(0.24, 0.26, 0.04, shade(c.stone, 0.82), 0, 0, 0, {}, 'rough', 10);
+  // hollow stone well curb so the water sits cleanly recessed inside with zero z-fighting
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    b.box(0.055, 0.18, 0.145, c.stone, Math.cos(a) * 0.205, 0.04, Math.sin(a) * 0.205, { ry: -a }, 'rough');
+  }
+  b.cyl(0.18, 0.18, 0.04, '#3f8fc2', 0, 0.135, 0, {}, 'smooth', 10);
+  for (const x of [-0.21, 0.21]) b.box(0.035, 0.42, 0.035, WOOD_D, x, 0.12, 0);
+  b.prism(0.5, 0.36, 0.14, c.roof, 0, 0.52, 0);
+  b.cyl(0.015, 0.015, 0.42, WOOD, 0, 0.42, 0, { rz: Math.PI / 2 });
+  b.cyl(0.04, 0.035, 0.07, '#8a5a38', 0.05, 0.29, 0);
 }
 
 function taman(b, c, level, biome) {
   const grassC = biome === 'fantasi' ? '#b48ae8' : biome === 'gurun' ? '#9cc46a' : '#7fc264';
   b.box(0.92, 0.04, 0.92, grassC, 0, 0, 0, {}, 'leaf');
-  b.box(0.9, 0.012, 0.16, '#d4b383', 0, 0.04, 0, {}, 'rough');
+  b.box(0.9, 0.025, 0.16, '#d4b383', 0, 0.04, 0, {}, 'rough');
   const rr = rng(5);
   treeParts(b, biome === 'pantai' || biome === 'gurun' ? 'palm' : biome === 'fantasi' ? 'crystaltree' : 'tree', rr, 0.75, -0.25, -0.25);
   for (let k = 0; k < 10; k++) b.ball(0.035, ['#ff8fb1', '#ffd85c', '#b58cff', '#f4f1ea', '#e94f4f'][k % 5], 0.1 + rr() * 0.3, 0.05, -0.38 + rr() * 0.25, {}, 'leaf', 0);
@@ -658,10 +701,10 @@ function taman(b, c, level, biome) {
 function lampu(b, c, level, biome) {
   const col = biome === 'kota' ? '#ffe9c0' : biome === 'fantasi' ? '#b6f3ff' : '#ffc36b';
   b.cyl(0.05, 0.06, 0.05, DARK, 0, 0, 0);
-  b.cyl(0.02, 0.03, 0.7, DARK, 0, 0.05, 0, {}, 'solid', 6);
-  b.glowBox(0.09, 0.1, 0.09, col, 6, 0, 0.74, 0);
-  b.cone(0.09, 0.07, DARK, 0, 0.84, 0, { ry: Math.PI / 4 }, 'solid', 4);
-  b.light(0, 0.78, 0, col, 2.4);
+  b.cyl(0.022, 0.032, 0.7, DARK, 0, 0.05, 0, {}, 'solid', 6);
+  b.glowBox(0.11, 0.12, 0.11, col, 7, 0, 0.74, 0);
+  b.cone(0.1, 0.075, DARK, 0, 0.86, 0, { ry: Math.PI / 4 }, 'solid', 4);
+  b.light(0, 0.8, 0, col, 2.8);
 }
 
 function pohonHias(b, c, level, biome, rand) {
@@ -690,21 +733,81 @@ function bangku(b, c, level, biome) {
 }
 
 function airmancur(b, c, level) {
-  b.cyl(0.42, 0.44, 0.14, c.stone, 0, 0, 0, {}, 'rough', 12);
-  b.cyl(0.36, 0.36, 0.02, '#6fd0e8', 0, 0.12, 0, {}, 'smooth', 12);
-  b.cyl(0.07, 0.09, 0.4, c.stone, 0, 0.12, 0, {}, 'rough', 8);
-  b.cyl(0.18, 0.12, 0.06, c.stone, 0, 0.5, 0, {}, 'rough', 10);
-  b.cyl(0.15, 0.15, 0.02, '#6fd0e8', 0, 0.55, 0, {}, 'smooth', 10);
-  const jet = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), mats.water());
-  jet.position.set(0, 0.66, 0);
-  jet.rotation.x = Math.PI;
-  jet.userData.bob = 1;
-  b.part(jet);
-  const drops = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 4, 10), mats.water());
-  drops.rotation.x = Math.PI / 2;
-  drops.position.set(0, 0.58, 0);
-  drops.userData.pulse = 1;
-  b.part(drops);
+  const stoneL = shade(c.stone, 1.1), stoneD = shade(c.stone, 0.76);
+  // stepped stone plinth and deep recessed basin floor (zero coplanar faces with water)
+  b.cyl(0.45, 0.47, 0.04, stoneD, 0, 0, 0, {}, 'rough', 12);
+  b.cyl(0.39, 0.39, 0.03, stoneD, 0, 0.04, 0, {}, 'rough', 12);
+  // hollow 12-sided stone basin rim + coping cap
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    const cx = Math.cos(a) * 0.405, cz = Math.sin(a) * 0.405;
+    b.box(0.065, 0.125, 0.228, c.stone, cx, 0.04, cz, { ry: -a }, 'rough');
+    b.box(0.08, 0.025, 0.238, stoneL, cx, 0.165, cz, { ry: -a }, 'rough');
+  }
+  // lower basin water (top y = 0.135, well above floor 0.07 and below rim 0.19)
+  b.cyl(0.37, 0.37, 0.065, '#4fc3e0', 0, 0.07, 0, {}, 'smooth', 12);
+  // carved central pedestal
+  b.cyl(0.11, 0.13, 0.07, stoneL, 0, 0.07, 0, {}, 'rough', 8);
+  b.cyl(0.065, 0.085, 0.34, c.stone, 0, 0.14, 0, {}, 'rough', 8);
+  b.cyl(0.11, 0.07, 0.05, stoneL, 0, 0.45, 0, {}, 'rough', 10);
+  // upper stone bowl with raised stone lip and recessed upper water
+  b.cyl(0.2, 0.11, 0.055, c.stone, 0, 0.49, 0, {}, 'rough', 10);
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    b.box(0.032, 0.04, 0.13, stoneL, Math.cos(a) * 0.185, 0.545, Math.sin(a) * 0.185, { ry: -a }, 'rough');
+  }
+  b.cyl(0.165, 0.165, 0.023, '#6fd8f0', 0, 0.545, 0, {}, 'smooth', 10);
+  b.cyl(0.022, 0.04, 0.07, stoneL, 0, 0.545, 0, {}, 'rough', 8);
+  // subtle underwater basin glow lights at night
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    b.glowBall(0.026, '#8ff4ff', 4.5, Math.cos(a) * 0.24, 0.118, Math.sin(a) * 0.24, '#3c8ea8');
+  }
+  b.light(0, 0.44, 0, '#9be8ff', 1.15);
+
+  // animated central water plume: origin pinned at nozzle top so it grows upward without clipping into stone
+  const plume = new THREE.Group();
+  plume.position.set(0, 0.61, 0);
+  const stemGeo = new THREE.CylinderGeometry(0.028, 0.016, 0.17, 6);
+  stemGeo.translate(0, 0.085, 0);
+  const stem = new THREE.Mesh(stemGeo, mats.water());
+  stem.castShadow = false;
+  stem.receiveShadow = true;
+  const crownGeo = new THREE.IcosahedronGeometry(0.055, 1);
+  crownGeo.scale(1, 0.65, 1);
+  crownGeo.translate(0, 0.185, 0);
+  const crown = new THREE.Mesh(crownGeo, mats.waterFoam());
+  crown.castShadow = false;
+  crown.receiveShadow = true;
+  plume.add(stem, crown);
+  plume.userData.bob = 1;
+  b.part(plume);
+
+  // four graceful falling streams from the upper bowl rim into the lower basin
+  const arcs = new THREE.Group();
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2;
+    const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.43, 5), mats.water());
+    arc.position.set(Math.cos(a) * 0.23, 0.345, Math.sin(a) * 0.23);
+    arc.rotation.y = -a;
+    arc.rotation.z = 0.23;
+    arc.castShadow = false;
+    arc.receiveShadow = true;
+    arcs.add(arc);
+  }
+  arcs.userData.fountainArcs = 1;
+  b.part(arcs);
+
+  // translucent shader ripples strictly inside the lower basin (no hard outlines, smooth fade-out)
+  const rippleGeo = new THREE.PlaneGeometry(0.7, 0.7);
+  rippleGeo.rotateX(-Math.PI / 2);
+  const ripple = new THREE.Mesh(rippleGeo, mats.fountainRipple());
+  ripple.position.set(0, 0.146, 0);
+  ripple.renderOrder = 3;
+  ripple.castShadow = false;
+  ripple.receiveShadow = false;
+  ripple.userData.noMirror = true;
+  b.part(ripple);
 }
 
 function monumen(b, c, level) {
@@ -763,7 +866,7 @@ function observatorium(b, c, level) {
   tel.rotation.x = 0.7;
   b.part(tel);
   b.box(0.3, 0.3, 0.04, '#5a3a22', 0, 0.06, 0.64);
-  for (let k = 0; k < 3; k++) b.box(0.4, 0.04, 0.12, c.stone, 0, 0.0 + k * 0.02, 0.76 + k * 0.1, {}, 'rough');
+  for (let k = 0; k < 3; k++) b.box(0.4, 0.06 - k * 0.02, 0.12, c.stone, 0, 0, 0.72 + k * 0.11, {}, 'rough');
   for (const a of [0.8, 2.2, 3.8, 5.2]) b.glowBox(0.1, 0.12, 0.03, '#ffc36b', 4, Math.cos(a) * 0.61, 0.35, Math.sin(a) * 0.61, { ry: -a + Math.PI / 2 });
   b.light(0, 0.4, 0.9);
 }
@@ -951,11 +1054,13 @@ function klinik(b, c, level) {
   const h = 0.5 + (level - 1) * 0.12;
   b.box(0.7, h, 0.56, '#f4f6fb', 0, 0.04, -0.08);
   b.box(0.76, 0.06, 0.62, '#c9d2dc', 0, 0.04 + h, -0.08);
-  // red cross on the front and on the roof
-  b.box(0.16, 0.05, 0.02, '#e0303a', 0, 0.04 + h * 0.72, 0.21, {}, 'smooth');
+  // red cross on the front and on the roof (split arms so no coplanar faces overlap)
   b.box(0.05, 0.16, 0.02, '#e0303a', 0, 0.04 + h * 0.72 - 0.055, 0.21, {}, 'smooth');
-  b.box(0.22, 0.02, 0.07, '#e0303a', 0, 0.1 + h, -0.08, {}, 'smooth');
+  b.box(0.055, 0.05, 0.02, '#e0303a', -0.0525, 0.04 + h * 0.72, 0.21, {}, 'smooth');
+  b.box(0.055, 0.05, 0.02, '#e0303a', 0.0525, 0.04 + h * 0.72, 0.21, {}, 'smooth');
   b.box(0.07, 0.02, 0.22, '#e0303a', 0, 0.1 + h, -0.08, {}, 'smooth');
+  b.box(0.075, 0.02, 0.07, '#e0303a', -0.0725, 0.1 + h, -0.08, {}, 'smooth');
+  b.box(0.075, 0.02, 0.07, '#e0303a', 0.0725, 0.1 + h, -0.08, {}, 'smooth');
   door(b, 0.2, 0.21, 0, '#7fb8d8', 0.28, 0.16);
   windowPane(b, -0.2, 0.22, 0.21, 0, '#c9d2dc', 0.14);
   windowPane(b, 0.36, 0.22, -0.08, Math.PI / 2, '#c9d2dc', 0.14);
@@ -984,7 +1089,7 @@ function sekolah(b, c, level) {
   flag.userData.flag = 1;
   b.part(flag);
   // a little sports yard
-  b.box(0.7, 0.01, 0.5, '#d89a5a', -0.35, 0.04, 0.45, {}, 'rough');
+  b.box(0.7, 0.025, 0.5, '#d89a5a', -0.35, 0.04, 0.45, {}, 'rough');
   b.box(0.02, 0.3, 0.02, '#efe6d6', -0.68, 0.04, 0.45);
   b.box(0.12, 0.1, 0.02, '#efe6d6', -0.68, 0.32, 0.45);
   b.light(0.45, 0.35, 0.1);
@@ -1010,7 +1115,7 @@ function perpustakaan(b, c, level) {
 function tamanBermain(b, c, level, biome) {
   const grass = biome === 'fantasi' ? '#b48ae8' : biome === 'gurun' ? '#d8bf8a' : '#7fc264';
   b.box(0.92, 0.04, 0.92, grass, 0, 0, 0, {}, 'leaf');
-  b.box(0.46, 0.015, 0.3, '#e8d3a0', -0.18, 0.04, 0.22, {}, 'rough');
+  b.box(0.46, 0.025, 0.3, '#e8d3a0', -0.18, 0.04, 0.22, {}, 'rough');
   // swing frame and two swinging seats
   for (const x of [-0.42, 0.06]) {
     b.box(0.03, 0.5, 0.03, '#d8323a', x, 0.04, 0.14, { rx: 0.2 });
@@ -1121,7 +1226,7 @@ function pemadam(b, c, level) {
   // the little fire truck parked in front
   b.box(0.34, 0.1, 0.16, red, -0.14, 0.06, 0.3, {}, 'smooth');
   b.box(0.12, 0.08, 0.15, red, 0.02, 0.16, 0.3, {}, 'smooth');
-  b.box(0.1, 0.05, 0.155, '#bfe9ff', 0.03, 0.18, 0.3, {}, 'smooth');
+  b.box(0.1, 0.05, 0.155, '#bfe9ff', 0.036, 0.18, 0.3, {}, 'smooth');
   b.box(0.22, 0.02, 0.04, '#c8cdd6', -0.18, 0.17, 0.3);
   for (const [x, z] of [[-0.24, 0.22], [-0.24, 0.38], [0.0, 0.22], [0.0, 0.38]]) b.cyl(0.035, 0.035, 0.03, '#1f2230', x, 0.04, z, { rx: Math.PI / 2 });
   b.glowBox(0.03, 0.03, 0.03, '#ff3a3a', 6, 0.05, 0.24, 0.3, {}, '#a83a3a');
@@ -1251,7 +1356,7 @@ function bank(b, c, level) {
   b.box(0.74, 0.06, 0.5, marbleD, 0, 0.04 + h, -0.12);
   b.dome(0.17, '#ffd23d', 0, 0.1 + h, -0.14, {}, 'smooth', 12);
   b.cyl(0.012, 0.012, 0.12, '#ffd23d', 0, 0.27 + h, -0.14);
-  b.box(0.18, 0.28, 0.02, '#3a2a1a', 0, 0.145, -0.02 + 0.13 - 0.12);
+  b.box(0.18, 0.28, 0.025, '#3a2a1a', 0, 0.145, 0.105);
   b.glowBox(0.1, 0.05, 0.02, '#ffd23d', 3, 0, 0.18 + h * 0.7, 0.21, {}, '#e2b33c', true);
   b.part(flagPart('#2f7a4c', 0.012, 0.36 + h, -0.14, 0.16, 0.09));
   // gold bars by the vault door and a lamp each side

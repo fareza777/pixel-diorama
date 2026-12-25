@@ -11,7 +11,7 @@ import { World } from './game/world.js';
 import { Interior } from './game/interior.js';
 import { shared } from './engine/materials.js';
 import { CameraControl } from './game/camera.js';
-import { Perf, TIERS, extraPixelSize } from './game/perf.js';
+import { Perf, TIERS, LIGHT_RANGE_PRESETS, resolveShadow, extraPixelSize } from './game/perf.js';
 import { UI, fmt } from './ui/ui.js';
 import * as platform from './platform.js';
 import { BIOMES, BUILDINGS, RES } from './game/data.js';
@@ -25,7 +25,7 @@ const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 // big icon on top of an announcement (sits above the spinning .burst background)
 const evIcon = (name) => `<div style="position:relative;margin:0 auto 0.2em">${icon(name || 'event', 'xl')}</div>`;
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const SPLASH_MIN_MS = 1700; // how long the studio card shows at least
 const SPLASH_T0 = performance.now(); // when the page (and the splash) came up
 const TITLE_HOUR = 10.5;
@@ -146,18 +146,34 @@ class App {
 
   applyQuality(tier, extra = 0, initial = false) {
     const T = TIERS[tier];
-    this.env.setShadowSize(T.shadow);
-    this.engine.shadowEvery = T.shadowEvery;
+    const S = this.game.s?.settings || {};
+    const sh = resolveShadow(tier, S.shadows, S.shadowStyle);
+    const maxTex = this.engine.renderer.capabilities.maxTextureSize || 4096;
+    this.engine.setShadowConfig({ enabled: sh.enabled, type: sh.type });
+    this.env.setShadowQuality(sh, maxTex);
+    this.engine.shadowEvery = sh.every;
+    this.interior?.applyShadowConfig?.(sh);
+    const lr = LIGHT_RANGE_PRESETS[S.lightRange] || LIGHT_RANGE_PRESETS.far;
+    const lightCount = Math.min(24, Math.max(4, Math.round(T.lights * lr.mult)));
     const look = this.engine.look;
     look.bloom = T.bloom;
     look.outline = T.outline;
     look.highlight = (this.perf?.extraPixel || 0) >= 1 ? 0 : 0.3;
     // the miniature focus follows the player's setting on top of the tier
-    look.tilt = this.game.s?.settings.tilt === false ? 0 : T.tilt;
+    look.tilt = S.tilt === false ? 0 : T.tilt;
     look.haze = T.haze;
     look.split = T.split;
     look.aa = T.aa;
-    this.world.setQuality({ grass: T.grass, mirror: T.mirror, lights: T.lights, smoke: T.smoke, ambient: T.ambient });
+    this.world.setQuality({
+      grass: T.grass,
+      mirror: T.mirror,
+      lights: lightCount,
+      lightDist: lr.dist,
+      lightDecay: lr.decay,
+      lightMapAmt: lr.mapAmt,
+      smoke: T.smoke,
+      ambient: T.ambient,
+    });
     if (this.engine.low) this.engine.applyLook();
     if (!initial) this.fit();
   }
@@ -350,6 +366,8 @@ class App {
       this.audio.play('boom', { gain: 0.5 });
       this.engine.shake(0.07);
       platform.buzz('heavy');
+      w._lightMapDirty = true;
+      w._lightTimer = 0;
       const c = w.buildingCenter(rec);
       if (c) w.bursts.emit(c.clone().add(new THREE.Vector3(0, 0.4, 0)), { n: 40, color: '#4a4550', speed: 1.4, up: 1.6, life: 1.4, gravity: -0.2 });
       ui.toast(`The ${BUILDINGS[rec.type].name} burned down. Tap it to rebuild it.`, { kind: 'warn', icon: 'fire', ms: 5000 });
@@ -602,6 +620,11 @@ class App {
         break;
       case 'quality':
         this.perf.setMode(S.quality);
+        break;
+      case 'shadows':
+      case 'shadowStyle':
+      case 'lightRange':
+        this.applyQuality(this.perf.tier, this.perf.extraPixel, true);
         break;
       case 'pixel':
         this.fit();

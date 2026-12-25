@@ -61,8 +61,10 @@ export class PixelEngine {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }));
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.BasicShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
+    this._shadowEpoch = 1;
+    this._shadowWarmed = false;
     r.localClippingEnabled = true;
     r.toneMapping = THREE.NoToneMapping;
 
@@ -285,17 +287,48 @@ export class PixelEngine {
     this.renderer.forceContextLoss?.();
   }
 
+  /** Toggle shadows or switch between soft (PCF) and crisp (Basic) shadow maps cleanly. */
+  setShadowConfig({ enabled = true, type = 'pcf' } = {}) {
+    const r = this.renderer;
+    const wantEnabled = !!enabled;
+    const wantType = type === 'basic' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+    if (r.shadowMap.enabled === wantEnabled && r.shadowMap.type === wantType) return;
+    r.shadowMap.enabled = wantEnabled;
+    r.shadowMap.type = wantType;
+    this._shadowEpoch = (this._shadowEpoch || 0) + 1;
+    this._shadowWarmed = false;
+    this._forceShadow = true;
+  }
+
+  _syncShadowEpoch(scene) {
+    if (scene.userData._shadowEpoch === this._shadowEpoch) return;
+    scene.userData._shadowEpoch = this._shadowEpoch;
+    scene.traverse((o) => {
+      if (o.isLight && o.shadow?.map) {
+        o.shadow.map.dispose();
+        o.shadow.map = null;
+      }
+      if (!o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) if (m) m.needsUpdate = true;
+    });
+  }
+
   render(scene, env) {
     const r = this.renderer, L = this.look;
+    this._syncShadowEpoch(scene);
     this._updateCamera();
+    env?.fitShadow?.(this.camera, this.view);
     // shadows can be refreshed every n-th frame on slower devices (shadowEvery = 1, 2, 3)
     this._frame = (this._frame || 0) + 1;
-    r.shadowMap.needsUpdate = this._frame % (this.shadowEvery || 1) === 0 || this._forceShadow;
+    const wantShadow = r.shadowMap.enabled && (this._frame % (this.shadowEvery || 1) === 0 || this._forceShadow || !this._shadowWarmed);
     this._forceShadow = false;
     // shared materials may be drawn by more than one engine: bind this engine's mirror every frame
     shared.uMirror.value = this.rtMirror.texture;
 
-    if (this.mirror) {
+    if (this.mirror && (!r.shadowMap.enabled || this._shadowWarmed)) {
+      // Never let the Layer-0-only mirror camera hijack shadow map generation
+      r.shadowMap.needsUpdate = false;
       // reflections mostly see the unlit undersides of things: lift the ambient a little for this pass
       const hemi = env?.hemi;
       const h0 = hemi ? hemi.intensity : 0;
@@ -305,6 +338,8 @@ export class PixelEngine {
       shared.uMirrorOn.value = 1;
     } else shared.uMirrorOn.value = 0;
 
+    r.shadowMap.needsUpdate = wantShadow;
+    if (wantShadow) this._shadowWarmed = true;
     r.setRenderTarget(this.rtScene);
     r.setClearColor(0x000000, 0);
     r.clear();

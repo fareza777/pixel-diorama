@@ -255,7 +255,13 @@ export class World {
     this.env = env;
     this.audio = audio;
     this.game = game;
-    this.quality = { grass: 1, mirror: true, lights: 6, smoke: true, ambient: 1 };
+    this.quality = { grass: 1, mirror: true, lights: 16, lightDist: 9.2, lightDecay: 1.65, lightMapAmt: 0.72, smoke: true, ambient: 1 };
+    this._lmRes = 64;
+    this._lmAcc = new Float32Array(this._lmRes * this._lmRes * 3);
+    this._lmData = new Uint8Array(this._lmRes * this._lmRes * 4);
+    this._lmTex = null;
+    this._lightMapDirty = true;
+    this._lc = new THREE.Color();
     this.dying = [];
     this.builderCount = 0;
     this.suspendSeason = false;
@@ -285,10 +291,18 @@ export class World {
   }
 
   setQuality(q) {
-    const relight = q.lights !== this.quality.lights;
+    const relight = q.lights !== undefined && q.lights !== this.quality.lights;
+    const distChanged = (q.lightDist !== undefined && q.lightDist !== this.quality.lightDist) || (q.lightDecay !== undefined && q.lightDecay !== this.quality.lightDecay);
     this.quality = { ...this.quality, ...q };
     if (!this.scene) return;
     if (relight) this._makeLightPool();
+    else if (distChanged) {
+      for (const l of this.lights) {
+        l.distance = this.quality.lightDist || 9.8;
+        l.decay = this.quality.lightDecay || 1.52;
+      }
+    }
+    if (distChanged || q.lightMapAmt !== undefined) this._lightMapDirty = true;
     this.ambient?.setLevel(this.quality.ambient);
     this.engine.mirror = this.quality.mirror && this.hasWater ? { y: 0 } : null;
     this._grassDirty = true;
@@ -329,7 +343,9 @@ export class World {
     for (const rec of I.buildings) this.addBuilding(rec, true);
     this.rebuildNodes();
     this._buildGrass();
+    this._initLightMap();
     this._makeLightPool();
+    this._lightMapDirty = true;
     this.builderCount = 0;
     this._spawnPeople();
     this._makeProps();
@@ -401,6 +417,11 @@ export class World {
     }
     this.smokes = [];
     this.lights = [];
+    if (this._lmTex) {
+      this._lmTex.dispose();
+      this._lmTex = null;
+    }
+    shared.uLightMapAmt.value = 0;
     this._disposeEventFx();
     this.scene = null;
   }
@@ -740,7 +761,7 @@ export class World {
     const entry = { rec, group, anim: [], center: new THREE.Vector3(cx, h, cz), smoke: [] };
     group.traverse((o) => {
       const u = o.userData;
-      if (u.spin || u.clock || u.bob || u.pulse || u.float || u.flag || u.swing || u.seesaw || u.ship) {
+      if (u.spin || u.clock || u.bob || u.pulse || u.float || u.flag || u.swing || u.seesaw || u.ship || u.fountainArcs) {
         u.y0 = o.position.y;
         u.ph = Math.random() * 10;
         entry.anim.push(o);
@@ -772,6 +793,7 @@ export class World {
       this.engine.prepareScene(this.scene);
       this._grassDirty = true;
       this._lightTimer = 0;
+      this._lightMapDirty = true;
       this.engine._forceShadow = true;
     }
     return entry;
@@ -878,6 +900,7 @@ export class World {
     if (this.selected === rec) this.select(null);
     this._grassDirty = true;
     this._lightTimer = 0;
+    this._lightMapDirty = true;
     this.engine._forceShadow = true;
   }
 
@@ -1001,13 +1024,83 @@ export class World {
 
   // ---------------------------------------------------------------- lamps
 
+  _initLightMap() {
+    if (this._lmTex) this._lmTex.dispose();
+    const R = this._lmRes;
+    this._lmTex = new THREE.DataTexture(this._lmData, R, R, THREE.RGBAFormat);
+    this._lmTex.minFilter = this._lmTex.magFilter = THREE.LinearFilter;
+    this._lmTex.wrapS = this._lmTex.wrapT = THREE.ClampToEdgeWrapping;
+    this._lmTex.generateMipmaps = false;
+    shared.uLightMap.value = this._lmTex;
+    shared.uLightMapBounds.value.set(-HALF, -HALF, 1 / N, 1 / N);
+  }
+
+  /**
+   * Bake every built building's warm/cool lamp pools into a 64x64 island-wide texture so night
+   * lights remain warmly visible across the entire 32x32 island at any camera zoom or angle.
+   */
+  _bakeLightMap() {
+    if (!this._lmTex) return;
+    const R = this._lmRes, acc = this._lmAcc, data = this._lmData, lc = this._lc;
+    acc.fill(0);
+    const rScale = (this.quality.lightDist || 9.8) / 9.8;
+    const step = N / R;
+    for (const e of this.buildings.values()) {
+      if (!e.rec.built || e.rec.ruin) continue;
+      const list = e.group.userData.lights;
+      if (!list?.length) continue;
+      const ry = e.group.rotation.y, cos = Math.cos(ry), sin = Math.sin(ry);
+      for (const L of list) {
+        const wx = e.group.position.x + L.pos.x * cos + L.pos.z * sin;
+        const wz = e.group.position.z - L.pos.x * sin + L.pos.z * cos;
+        const rad = Math.min(8.0, (2.65 + Math.min(4.2, L.power || 2) * 0.68) * rScale);
+        const rad2 = rad * rad;
+        lc.set(L.color);
+        const str = Math.min(2.6, L.power || 2) * 0.31;
+        const x0 = Math.max(0, Math.floor((wx - rad + HALF) / step));
+        const x1 = Math.min(R - 1, Math.ceil((wx + rad + HALF) / step));
+        const z0 = Math.max(0, Math.floor((wz - rad + HALF) / step));
+        const z1 = Math.min(R - 1, Math.ceil((wz + rad + HALF) / step));
+        for (let iz = z0; iz <= z1; iz++) {
+          const dz = -HALF + (iz + 0.5) * step - wz;
+          const dz2 = dz * dz;
+          for (let ix = x0; ix <= x1; ix++) {
+            const dx = -HALF + (ix + 0.5) * step - wx;
+            const d2 = dx * dx + dz2;
+            if (d2 >= rad2) continue;
+            const u = 1 - Math.sqrt(d2) / rad;
+            const w = u * u * (1.2 - 0.2 * u) * str;
+            const o = (iz * R + ix) * 3;
+            acc[o] += lc.r * w;
+            acc[o + 1] += lc.g * w;
+            acc[o + 2] += lc.b * w;
+          }
+        }
+      }
+    }
+    for (let i = 0; i < R * R; i++) {
+      const s = i * 3, d = i * 4;
+      const r = acc[s], g = acc[s + 1], b = acc[s + 2];
+      // soft knee compression so dense clusters of lamps stay warm and moody instead of washing out
+      data[d] = Math.min(255, Math.round((r / (1 + r * 1.25)) * 255));
+      data[d + 1] = Math.min(255, Math.round((g / (1 + g * 1.25)) * 255));
+      data[d + 2] = Math.min(255, Math.round((b / (1 + b * 1.25)) * 255));
+      data[d + 3] = 255;
+    }
+    this._lmTex.needsUpdate = true;
+    this._lightMapDirty = false;
+  }
+
   _makeLightPool() {
     for (const l of this.lights) this.root.remove(l);
     this.lights = [];
+    const dist = this.quality.lightDist || 9.8;
+    const decay = this.quality.lightDecay || 1.52;
     for (let k = 0; k < this.quality.lights; k++) {
-      // a wider, softer pool: no white-hot spot right under a lamp, more warm light on the streets
-      const l = new THREE.PointLight('#ffbe6b', 0, 5.4, 2);
+      // wider, warmer light pool with softer falloff for far-reaching night illumination
+      const l = new THREE.PointLight('#ffbe6b', 0, dist, decay);
       l.userData.power = 0;
+      l.userData.curPower = 0;
       l.userData.phase = Math.random() * 10;
       this.root.add(l);
       this.lights.push(l);
@@ -1017,25 +1110,88 @@ export class World {
 
   _assignLights() {
     const target = this.engine.view.target;
-    const cands = [];
+    const cam = this.engine.camera;
+    const clusters = [];
+    const mergeR2 = 1.55 * 1.55;
     for (const e of this.buildings.values()) {
-      if (!e.rec.built) continue;
-      for (const L of e.group.userData.lights || []) {
-        const wp = L.pos.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), e.group.rotation.y).add(e.group.position);
-        cands.push({ wp, L, d: wp.distanceToSquared(target) });
+      if (!e.rec.built || e.rec.ruin) continue;
+      const list = e.group.userData.lights;
+      if (!list?.length) continue;
+      const ry = e.group.rotation.y, cos = Math.cos(ry), sin = Math.sin(ry);
+      for (const L of list) {
+        const wx = e.group.position.x + L.pos.x * cos + L.pos.z * sin;
+        const wy = e.group.position.y + L.pos.y;
+        const wz = e.group.position.z - L.pos.x * sin + L.pos.z * cos;
+        // Cluster very close lights (e.g. dual lights on one building) so pool slots reach across the whole view
+        let merged = null;
+        for (const cl of clusters) {
+          const dx = cl.x - wx, dz = cl.z - wz;
+          if (dx * dx + dz * dz < mergeR2) {
+            merged = cl;
+            break;
+          }
+        }
+        if (merged) {
+          const n = merged.n + 1;
+          merged.x = (merged.x * merged.n + wx) / n;
+          merged.y = Math.max(merged.y, wy);
+          merged.z = (merged.z * merged.n + wz) / n;
+          merged.power = Math.min(3.0, Math.max(merged.power, L.power || 2) * 1.08);
+          merged.n = n;
+        } else {
+          clusters.push({ x: wx, y: wy, z: wz, color: L.color, power: L.power || 2, n: 1, score: 0 });
+        }
       }
     }
-    cands.sort((a, b) => a.d - b.d);
-    this.lights.forEach((l, i) => {
-      const c = cands[i];
-      if (!c) {
-        l.userData.power = 0;
-        return;
+    for (const cl of clusters) {
+      const ndc = _tmpV.set(cl.x, cl.y, cl.z).project(cam);
+      const inView = Math.abs(ndc.x) <= 1.24 && Math.abs(ndc.y) <= 1.24;
+      if (inView) {
+        // mild X weighting spreads lights across wide tablet screens instead of bunching at center
+        cl.score = ndc.x * ndc.x * 0.55 + ndc.y * ndc.y - (cl.power >= 2.6 ? 0.14 : 0);
+      } else {
+        const dx = cl.x - target.x, dz = cl.z - target.z;
+        cl.score = 10 + dx * dx + dz * dz;
       }
-      l.position.copy(c.wp);
-      l.color.set(c.L.color);
-      l.userData.power = Math.min(2.2, c.L.power) * 0.8;
-    });
+    }
+    clusters.sort((a, b) => a.score - b.score);
+    const chosen = clusters.slice(0, this.lights.length);
+    const usedSlots = new Set();
+    const unmatched = [];
+    // Stable slot matching keeps lights from snapping or flickering while panning the camera
+    for (const c of chosen) {
+      let bestSlot = -1, bd = 0.65 * 0.65;
+      for (let i = 0; i < this.lights.length; i++) {
+        if (usedSlots.has(i)) continue;
+        const l = this.lights[i];
+        if (l.userData.power <= 0 && l.userData.curPower <= 0.01) continue;
+        const dx = l.position.x - c.x, dz = l.position.z - c.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bd) {
+          bd = d2;
+          bestSlot = i;
+        }
+      }
+      if (bestSlot >= 0) {
+        usedSlots.add(bestSlot);
+        const l = this.lights[bestSlot];
+        l.position.set(c.x, c.y, c.z);
+        l.color.set(c.color);
+        l.userData.power = Math.min(2.6, c.power) * 0.62;
+      } else unmatched.push(c);
+    }
+    const freeSlots = [];
+    for (let i = 0; i < this.lights.length; i++) if (!usedSlots.has(i)) freeSlots.push(i);
+    for (let k = 0; k < unmatched.length && k < freeSlots.length; k++) {
+      const l = this.lights[freeSlots[k]], c = unmatched[k];
+      l.position.set(c.x, c.y, c.z);
+      l.color.set(c.color);
+      l.userData.power = Math.min(2.6, c.power) * 0.62;
+      l.userData.curPower = 0;
+    }
+    for (let k = unmatched.length; k < freeSlots.length; k++) {
+      this.lights[freeSlots[k]].userData.power = 0;
+    }
   }
 
   // ---------------------------------------------------------------- people
@@ -2697,6 +2853,7 @@ export class World {
           this.engine.shake?.(0.045);
           for (const sm of e.smoke) sm.material.uniforms.uOn.value = 0.9;
           this._lightTimer = 0;
+          this._lightMapDirty = true;
           this.engine._forceShadow = true;
         }
       }
@@ -2753,7 +2910,8 @@ export class World {
             }
           }
         }
-        if (o.userData.bob) o.scale.y = 1 + Math.sin(this.time * 6) * 0.15;
+        if (o.userData.bob) o.scale.y = 1 + Math.sin(this.time * 6.5 + (o.userData.ph || 0)) * 0.14;
+        if (o.userData.fountainArcs) o.scale.set(1, 0.94 + Math.sin(this.time * 8.5 + (o.userData.ph || 0)) * 0.06, 1);
         if (o.userData.pulse) o.scale.setScalar(1 + ((this.time * 1.5) % 1) * 0.6);
         if (o.userData.clock) {
           const h = g.s.time.hour;
@@ -2889,15 +3047,22 @@ export class World {
       if (this._markerT <= 0) this.markerQuad.visible = false;
     }
 
-    // lamps
+    // lamps & island-wide night light map
+    if (this._lightMapDirty) this._bakeLightMap();
+    if (this._lmTex) {
+      shared.uLightMap.value = this._lmTex;
+      shared.uLightMapAmt.value = this.suspendSeason ? 0 : (this.quality.lightMapAmt ?? 0.95);
+    }
     this._lightTimer -= dt;
     if (this._lightTimer <= 0) {
-      this._lightTimer = 0.7;
+      this._lightTimer = 0.25;
       this._assignLights();
     }
+    const lFade = Math.min(1, dt * 6);
     for (const l of this.lights) {
+      l.userData.curPower += (l.userData.power - l.userData.curPower) * lFade;
       const f = 1 + Math.sin(this.time * 9 + l.userData.phase) * 0.04 + Math.sin(this.time * 23 + l.userData.phase * 3) * 0.03;
-      l.intensity = l.userData.power * env.lamps * f;
+      l.intensity = l.userData.curPower * env.lamps * f;
     }
     // ambience: city traffic is a daytime thing
     if (this._loopBase?.traffic) this.audio.setLoop('traffic', this._loopBase.traffic * (0.35 + 0.65 * env.daylight));
@@ -2995,14 +3160,22 @@ export class World {
     this.bursts.emit(_tmpV.set(rt.pos.x + fx * H[4] * sc, rt.pos.y + H[3], rt.pos.z + fz * H[4] * sc), { n: H[1], color: H[0], speed: 0.45, up: 0.7, life: 0.4, gravity: 3, glow: H[2] });
   }
 
-  /** Busy buildings give off sparks, steam, sawdust, coins or music notes. */
+  /** Busy buildings give off sparks, steam, sawdust, coins or music notes; fountains sparkle with water spray. */
   _updateWorkFx(dt) {
     const L = this.quality.ambient;
     if (L <= 0) return;
     const h = this.game.s.time.hour;
     for (const e of this.buildings.values()) {
+      if (!e.rec.built || e.dyingSoon || e.rec.ruin || e.rec.fire) continue;
+      if (e.rec.type === 'airmancur') {
+        if (Math.random() < dt * 5.5 * L) {
+          _tmpV.set(e.center.x, e.center.y + 0.78, e.center.z);
+          this.bursts.emit(_tmpV, { n: 1, color: Math.random() < 0.45 ? '#eefaff' : '#8ae4f8', speed: 0.24, up: 0.55, life: 0.62, gravity: 2.8, glow: 1.15, spread: 0.06 });
+        }
+        continue;
+      }
       const W = WORK_FX[e.rec.type];
-      if (!W || !e.rec.built || e.dyingSoon || e.rec.ruin || e.rec.fire) continue;
+      if (!W) continue;
       let workers = this.presence.get(e.rec.id) || 0;
       if (e.rec.type === 'panggung' && h >= 17 && h < 22) workers = Math.max(workers, 2);
       if (!workers || e.rec.stalled) continue;

@@ -75,7 +75,7 @@ export class Game {
       event: null,
       eventCd: 6,
       weather: {},
-      settings: { sound: true, volume: 0.7, sfx: 0.9, quality: 'auto', pixel: 1, fps: false, speed: 1, haptics: true, shake: true, tilt: false, gfx13: true, voice: true },
+      settings: { sound: true, volume: 0.7, sfx: 0.9, quality: 'auto', shadows: 'auto', shadowStyle: 'soft', lightRange: 'far', pixel: 1, fps: false, speed: 1, haptics: true, shake: true, tilt: false, gfx13: true, voice: true },
       tips: 0,
       tutorial: 0,
       furn: {}, // furniture in storage: id -> count

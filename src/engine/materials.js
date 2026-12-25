@@ -30,7 +30,20 @@ export const shared = {
   // seasons (spring, summer, autumn, winter weights, summing to 1) and how strongly the island shows them
   uSeason: { value: new THREE.Vector4(0, 1, 0, 0) },
   uSeasonAmt: { value: 1 },
+  // island-wide baked night light map (v1.3.1): gives lamps and windows warm illumination at any draw distance
+  uLightMap: { value: null },
+  uLightMapAmt: { value: 0 },
+  uLightMapBounds: { value: new THREE.Vector4(-16, -16, 1 / 32, 1 / 32) },
 };
+
+function blackTex() {
+  const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+shared.uLightMap.value = blackTex();
 
 function gradient(values) {
   const data = new Uint8Array(values.length * 4);
@@ -162,6 +175,9 @@ uniform sampler2D uFbmTex;
 uniform vec4 uSeason;
 uniform float uSeasonAmt;
 uniform float uFoliage;
+uniform sampler2D uLightMap;
+uniform float uLightMapAmt;
+uniform vec4 uLightMapBounds;
 varying vec3 vNxWorld;
 varying vec3 vNxWorldNormal;
 layout(location = 1) out highp vec4 gNormal;
@@ -301,6 +317,14 @@ const FRAG_LIGHT = /* glsl */`
     float nxCl = nxFbm(vNxWorld.xz * uCloudScale + uCloudOffset);
     outgoingLight -= reflectedLight.directDiffuse * smoothstep(0.5, 0.62, nxCl) * uCloudShadow;
   }
+  if (uLightMapAmt > 0.001 && uLamps > 0.001) {
+    vec2 nxLuv = (vNxWorld.xz - uLightMapBounds.xy) * uLightMapBounds.zw;
+    if (nxLuv.x > 0.0 && nxLuv.x < 1.0 && nxLuv.y > 0.0 && nxLuv.y < 1.0) {
+      vec3 nxGlow = texture2D(uLightMap, nxLuv).rgb;
+      float nxUpL = 0.62 + 0.38 * max(vNxWorldNormal.y, 0.0);
+      outgoingLight += diffuseColor.rgb * nxGlow * uLamps * uLightMapAmt * nxUpL;
+    }
+  }
 }
 #ifdef NX_MIRROR
 {
@@ -413,7 +437,7 @@ export function toon(color = '#ffffff', o = {}) {
   if (o.windows) m.defines.NX_WINDOWS = '';
   if (o.foliage) m.defines.NX_FOLIAGE = '';
   m.onBeforeCompile = nxPatch;
-  m.customProgramCacheKey = () => 'nx-toon-4';
+  m.customProgramCacheKey = () => 'nx-toon-5';
   return m;
 }
 

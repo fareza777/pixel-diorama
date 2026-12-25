@@ -52,6 +52,8 @@ const PAL = {
   rainDay: C('#c3d0e2'), rainNight: C('#4a5778'),
 };
 const MOON_DIR = new THREE.Vector3(Math.sin(-0.35) * Math.cos(0.87), Math.sin(0.87), Math.cos(-0.35) * Math.cos(0.87)).normalize();
+const _sY = new THREE.Vector3(0, 1, 0), _sZ = new THREE.Vector3(0, 0, 1);
+const _sR = new THREE.Vector3(), _sU = new THREE.Vector3(), _sT = new THREE.Vector3();
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -72,9 +74,10 @@ function sampleKeys(h, out) {
 
 // The sun sweeps across the front of the default view: morning light from the left,
 // midday from the front, golden hour from the right, so the faces you see stay lit.
+// Minimum elevation is kept at 11 deg so low dawn/dusk shadows stay dramatic without grazing acne.
 function sunDirection(h, out) {
   const t = THREE.MathUtils.clamp((h - 6.0) / (19.4 - 6.0), 0, 1);
-  const el = THREE.MathUtils.degToRad(5 + Math.sin(Math.PI * t) * 50);
+  const el = THREE.MathUtils.degToRad(11 + Math.sin(Math.PI * t) * 45);
   const az = THREE.MathUtils.degToRad(-50 + 190 * t);
   return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 }
@@ -119,8 +122,12 @@ export class Environment {
     this.key = new THREE.DirectionalLight('#ffffff', 2);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
-    this.key.shadow.bias = -0.0006;
-    this.key.shadow.normalBias = 0.04;
+    this.key.shadow.bias = -0.00035;
+    this.key.shadow.normalBias = 0.032;
+    this.key.shadow.radius = 1.4;
+    this._shadowType = 'pcf';
+    this._shadowRadius = 1.4;
+    this._lightDir = new THREE.Vector3(0.4, 0.8, 0.4).normalize();
     this.hemi = new THREE.HemisphereLight('#c4dbff', '#6e6a52', 0.7);
     this.group = new THREE.Group();
     this.group.add(this.key, this.key.target, this.hemi);
@@ -144,8 +151,8 @@ export class Environment {
     }
     this.fx = buildFX(info);
     this.group.add(this.fx.group);
-    const s = info.size * 0.8;
-    Object.assign(this.key.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 90 });
+    const s = info.size * 0.78;
+    Object.assign(this.key.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 6, far: 84 });
     this.key.shadow.camera.updateProjectionMatrix();
   }
 
@@ -156,6 +163,67 @@ export class Environment {
       this.key.shadow.map.dispose();
       this.key.shadow.map = null;
     }
+  }
+
+  /** Apply shadow resolution, enabled state and filter style (basic vs PCF). */
+  setShadowQuality({ enabled = true, size = 2048, radius = 1.4, type = 'pcf' } = {}, maxTex = 4096) {
+    const clamped = Math.max(512, Math.min(size, maxTex || 4096));
+    this.key.castShadow = !!enabled;
+    this._shadowType = type;
+    this._shadowRadius = radius;
+    this.key.shadow.radius = radius;
+    if (this.key.shadow.mapSize.x !== clamped) {
+      this.key.shadow.mapSize.set(clamped, clamped);
+      if (this.key.shadow.map) {
+        this.key.shadow.map.dispose();
+        this.key.shadow.map = null;
+      }
+    }
+  }
+
+  /**
+   * Fit the directional shadow frustum to the visible ground area (clamped to the island) and snap
+   * it to shadow-texel increments in light space so zooming gives much sharper shadows and panning
+   * never causes shadow edges to crawl or shimmer.
+   */
+  fitShadow(camera, view) {
+    if (!this.info || this.info.size <= 10 || !this.key.castShadow) return;
+    const elRad = THREE.MathUtils.degToRad(Math.max(18, view?.elevation || 32));
+    const visX = Math.abs(camera.right);
+    const visZ = Math.abs(camera.top) / Math.sin(elRad);
+    const maxS = this.info.size * 0.78;
+    const s = THREE.MathUtils.clamp(Math.hypot(visX, visZ) * 0.78 + 3.5, 7.5, maxS);
+    const sc = this.key.shadow.camera;
+    if (Math.abs(sc.right - s) > 0.05) {
+      sc.left = -s;
+      sc.right = s;
+      sc.top = s;
+      sc.bottom = -s;
+      sc.near = 6;
+      sc.far = 84;
+      sc.updateProjectionMatrix();
+    }
+    const lim = Math.max(0, this.info.size * 0.56 - s * 0.55);
+    const tx = view?.target ? THREE.MathUtils.clamp(view.target.x, -lim, lim) : this.center.x;
+    const tz = view?.target ? THREE.MathUtils.clamp(view.target.z, -lim, lim) : this.center.z;
+    const dir = this._lightDir;
+    const mapSize = Math.max(256, this.key.shadow.mapSize.x || 1024);
+    const texel = (2 * s) / mapSize;
+    const upRef = Math.abs(dir.y) > 0.99 ? _sZ : _sY;
+    _sR.crossVectors(upRef, dir).normalize();
+    _sU.crossVectors(dir, _sR).normalize();
+    _sT.set(tx, 0, tz);
+    const rx = Math.round(_sT.dot(_sR) / texel) * texel;
+    const ry = Math.round(_sT.dot(_sU) / texel) * texel;
+    const rz = _sT.dot(dir);
+    _sT.set(0, 0, 0).addScaledVector(_sR, rx).addScaledVector(_sU, ry).addScaledVector(dir, rz);
+    this.key.target.position.copy(_sT);
+    this.key.position.copy(_sT).addScaledVector(dir, 42);
+    this.key.target.updateMatrixWorld();
+    this.key.updateMatrixWorld();
+    const isPcf = this._shadowType !== 'basic';
+    this.key.shadow.bias = isPcf ? -0.00035 : -0.00045;
+    this.key.shadow.normalBias = Math.min(0.055, Math.max(0.014, texel * (isPcf ? 1.35 + (this._shadowRadius || 1.2) * 0.28 : 1.15)));
   }
 
   setWeather(name, instant = false) {
@@ -216,7 +284,8 @@ export class Environment {
     const moonI = 0.65 * smooth(0.55, 0.95, k.night) * (1 - 0.85 * W.clouds);
     const useSun = k.sunI > 0.02;
     const dir = useSun ? sunDirection(this.hour, this._v) : this._v.copy(MOON_DIR);
-    this.key.position.copy(this.center).addScaledVector(dir, 40);
+    this._lightDir.copy(dir).normalize();
+    this.key.position.copy(this.center).addScaledVector(this._lightDir, 42);
     this.key.target.position.copy(this.center);
     this.key.color.copy(useSun ? k.sun : PAL.moon);
     this.key.intensity = useSun ? sunI : moonI;
