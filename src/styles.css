@@ -680,3 +680,24 @@ p.good { color: #8ef0a8; }
 .ttabs { flex-wrap: wrap; overflow: visible; }
 .ttabs .tab { flex: 1 1 auto; justify-content: center; }
 .pill.struck { text-decoration: line-through; opacity: 0.55; }
+
+/* v1.4 Grand Architect: category counts, decor filters, build tags, road style chips & paint swatches */
+.tab .tcnt { font-size: 0.78em; opacity: 0.78; margin-left: 0.25em; font-weight: 800; }
+.tab.on .tcnt { opacity: 0.9; }
+.subtabs { display: flex; gap: 0.3em; overflow-x: auto; padding: 0 0.05em 0.55em; scrollbar-width: none; touch-action: pan-x; }
+.subtabs::-webkit-scrollbar { display: none; }
+.subtabs .pill { flex: none; min-height: 32px; font-size: 0.8em; padding: 0.2em 0.7em; }
+.btag { font-size: 0.76em; font-weight: 700; color: #a7d9ff; line-height: 1.15; margin-top: -0.1em; }
+.card.locked .btag { color: var(--muted); opacity: 0.75; }
+.rstyles { display: flex; gap: 0.28em; flex-wrap: wrap; margin-top: 0.25em; }
+body.placing #hint { bottom: calc(var(--sab) + 8.4em); }
+.rchip { display: inline-flex; align-items: center; gap: 0.28em; padding: 0.2em 0.5em; min-height: 28px; border-radius: 8px; font-size: 0.76em; font-weight: 800; color: #dbe2ff; background: #262c58; border: 2px solid var(--ink); }
+.rchip i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid #000; display: inline-block; flex: none; }
+.rchip.on { background: linear-gradient(180deg, #ffe58a, var(--gold2)); color: #3a2306; border-color: #4a2c06; }
+.prow { margin: 0.65em 0 0.35em; padding: 0.5em 0.6em; border-radius: 12px; background: rgba(10, 14, 34, 0.4); border: 1px solid rgba(255, 255, 255, 0.08); }
+.plbl { display: inline-flex; align-items: center; gap: 0.35em; font-size: 0.84em; margin-bottom: 0.4em; color: #dce2f8; }
+.plbl b { color: #fff6dc; }
+.psw { display: flex; gap: 0.32em; flex-wrap: wrap; }
+.pswatch { width: 28px; height: 28px; padding: 2px; border-radius: 8px; background: #1e2348; border: 2px solid var(--ink); display: grid; place-items: center; }
+.pswatch i { width: 100%; height: 100%; border-radius: 5px; display: block; border: 1px solid rgba(0, 0, 0, 0.35); }
+.pswatch.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 210, 61, 0.5); transform: scale(1.08); }

@@ -40,9 +40,16 @@ const WORK_ANIM = {
   panggung: { anim: 'talk', alt: 'clap' }, gudang: { anim: 'work', alt: 'sweep' }, kincir: { anim: 'work' },
   pemadam: { anim: 'sweep', alt: 'work' }, roti: { anim: 'cook', alt: 'vend' }, lab: { anim: 'work', alt: 'point' },
   pelabuhan: { anim: 'hammer', alt: 'point' }, bank: { anim: 'vend', alt: 'talk' }, museum: { anim: 'sweep', alt: 'talk' },
+  // v1.4 workplaces
+  berryfarm: { anim: 'pick', alt: 'hoe' }, apiary: { anim: 'work', alt: 'pick' }, herbgarden: { anim: 'pick', alt: 'hoe' },
+  dairy: { anim: 'work', alt: 'carryStand' }, greenhouse: { anim: 'pick', alt: 'hoe' },
+  carpenter: { anim: 'saw', alt: 'hammer' }, foundry: { anim: 'hammer', alt: 'work' },
+  teahouse: { anim: 'cook', alt: 'vend' }, florist: { anim: 'vend', alt: 'pick' }, postoffice: { anim: 'vend', alt: 'talk' },
+  bookshop: { anim: 'sweep', alt: 'vend' }, inn: { anim: 'cook', alt: 'talk' }, bathhouse: { anim: 'sweep', alt: 'work' },
+  clockpavilion: { anim: 'work', alt: 'point' }, conservatory: { anim: 'pick', alt: 'sweep' },
 };
 // porters carry a crate on the way to these jobs
-const CARRY_TO = new Set(['gudang', 'pasar', 'toko', 'kedai', 'penggergajian', 'bengkel', 'kebun', 'roti', 'pelabuhan']);
+const CARRY_TO = new Set(['gudang', 'pasar', 'toko', 'kedai', 'penggergajian', 'bengkel', 'kebun', 'roti', 'pelabuhan', 'dairy', 'carpenter', 'foundry', 'postoffice', 'inn', 'florist']);
 // particles when a villager's tool lands: [colour, count, glow, height, reach]
 const HIT_FX = {
   chop: ['#c9a070', 2, 1, 0.22, 0.34], mine: ['#c9ccd4', 2, 1, 0.2, 0.36], dig: ['#d8b98a', 3, 1, 0.05, 0.33], hoe: ['#8e6444', 3, 1, 0.04, 0.4],
@@ -66,6 +73,15 @@ const WORK_FX = {
   bank: { p: [0, 0.4, 0.3], rate: 0.5, o: { n: 2, color: '#ffd23d', speed: 0.35, up: 0.9, life: 0.7, glow: 2.5 } },
   museum: { p: [0, 1.3, -0.3], rate: 0.5, o: { n: 1, color: '#ffe08a', speed: 0.2, up: 0.5, life: 1.2, gravity: -0.3, glow: 2.2, spread: 0.6 } },
   pelabuhan: { p: [0.68, 0.5, 0.56], rate: 0.8, o: { n: 2, color: '#c9a070', speed: 0.4, up: 0.5, life: 0.5, gravity: 3 } },
+  // v1.4 active workplace effects
+  carpenter: { p: [-0.15, 0.22, 0.28], rate: 2.2, o: { n: 2, color: '#e3c690', speed: 0.45, up: 0.5, life: 0.5, gravity: 2.6 } },
+  foundry: { p: [-0.18, 0.16, 0.22], rate: 2.2, o: { n: 2, color: '#ff9a3a', speed: 0.55, up: 0.85, life: 0.4, gravity: 3.5, glow: 3.5 } },
+  teahouse: { p: [-0.18, 0.24, 0.3], rate: 1.1, o: { n: 1, color: '#f2f4f8', speed: 0.04, up: 0.28, life: 1.4, gravity: -0.3 } },
+  florist: { p: [0, 0.3, 0.32], rate: 0.9, o: { n: 1, color: '#ff9ac8', speed: 0.22, up: 0.45, life: 1.1, gravity: 0.5, spread: 0.4 } },
+  inn: { p: [0, 0.55, 0.45], rate: 0.45, o: { n: 2, color: '#ffd23d', speed: 0.3, up: 0.8, life: 0.7, glow: 2.2, spread: 0.5 } },
+  bathhouse: { p: [0, 0.24, 0.36], rate: 1.8, o: { n: 1, color: '#e6f6ff', speed: 0.12, up: 0.35, life: 1.5, gravity: -0.35, spread: 0.7 } },
+  greenhouse: { p: [0, 0.45, 0], rate: 0.8, o: { n: 1, color: '#a4f28a', speed: 0.2, up: 0.4, life: 1.1, gravity: -0.2, spread: 0.8 } },
+  apiary: { p: [0, 0.34, -0.1], rate: 1.2, o: { n: 1, color: '#ffd23d', speed: 0.35, up: 0.3, life: 0.8, gravity: 0, glow: 2, spread: 0.35 } },
 };
 const NOTE_COL = ['#ff8ad8', '#ffd23d', '#7fe08a', '#86b8e8', '#c9a0ff'];
 const BUILDER_LOOK = (r) => ({ ...randomLook(r), coat: '#e8913a', pants: '#3a4a6a', hat: '#ffd23d', tool: '#8a5a38', toolHead: '#9aa0aa' });
@@ -115,6 +131,7 @@ const GROUND = {
 const TYPE_COL = {
   s: ['#e5cf99', '#ead6a4', '#dcc48e'], r: ['#8d909b', '#9a9da8', '#80838e'], n: ['#e9eef6', '#f2f5fa', '#dfe6f0'],
   d: ['#9a7a56', '#8a6a4a'], p: ['#d4b383', '#c9a878', '#dcc092'], a: ['#454852', '#4c4f5a'], v: ['#b9bcc4', '#aeb1ba'],
+  c: ['#9ba0ab', '#8b909c', '#adb2bd', '#7e8390'], b: ['#c86f54', '#b86048', '#d47c60', '#a85640'],
   m: null, w: ['#c4ad7c', '#9a8c6c'],
 };
 TYPE_COL.n = ['#f4f8ff', '#ffffff', '#e6eefa'];
@@ -467,8 +484,11 @@ export class World {
           const horiz = j % 6 === 2 && i % 6 !== 2, vert = i % 6 === 2 && j % 6 !== 2;
           if ((horiz && fz > 0.4 && fz < 0.6 && fx < 0.5) || (vert && fx > 0.4 && fx < 0.6 && fz < 0.5)) return c.set('#d8c060');
         }
-        if (t === 'p') {
-          const pebble = hash(Math.floor((x + HALF) * 2) * 97 + Math.floor((z + HALF) * 2), 3);
+        if (t === 'p' || t === 'c' || t === 'b') {
+          const cx = Math.floor((x + HALF) * 2), cz = Math.floor((z + HALF) * 2);
+          const pebble = hash(cx * 97 + cz, t === 'c' ? 11 : t === 'b' ? 19 : 3);
+          if (t === 'c') return c.set(list[((cx + cz) & 1 ? 0 : 2) + (pebble > 0.55 ? 1 : 0)]);
+          if (t === 'b') return c.set(list[((cx + (cz & 1)) & 1 ? 0 : 1) + (pebble > 0.6 ? 2 : 0)]);
           return c.set(list[Math.floor(pebble * list.length)]);
         }
         if (list === G.g) {
@@ -476,7 +496,7 @@ export class World {
           const e = 0.32;
           for (const [dx, dz] of [[e, 0], [-e, 0], [0, e], [0, -e]]) {
             const n = typeAt(x + dx, z + dz);
-            if (n === 'p' || n === 'v') return c.set(G.worn);
+            if (n === 'p' || n === 'v' || n === 'c' || n === 'b') return c.set(G.worn);
           }
           // broad meadow patches: drier on the rises, lusher in the hollows
           const m = noise(x * 0.42 + 17, z * 0.42 - 9);
@@ -492,7 +512,8 @@ export class World {
           if (t === 'g' || t === 'm') return c.set(G.lip);
           if (t === 'n') return c.set('#cfd8e6');
           if (t === 's') return c.set('#d4b985');
-          if (t === 'a' || t === 'v') return c.set('#8d919c');
+          if (t === 'a' || t === 'v' || t === 'c') return c.set('#8d919c');
+          if (t === 'b') return c.set('#b4654d');
         }
         if (y > -1.0) return c.set(Math.floor(y / 0.5) % 2 ? G.soil[0] : G.soil[1]);
         return c.set(Math.floor(y / 0.5) % 2 ? G.stone[0] : G.stone[1]);
@@ -3167,12 +3188,28 @@ export class World {
     const h = this.game.s.time.hour;
     for (const e of this.buildings.values()) {
       if (!e.rec.built || e.dyingSoon || e.rec.ruin || e.rec.fire) continue;
-      if (e.rec.type === 'airmancur') {
-        if (Math.random() < dt * 5.5 * L) {
-          _tmpV.set(e.center.x, e.center.y + 0.78, e.center.z);
-          this.bursts.emit(_tmpV, { n: 1, color: Math.random() < 0.45 ? '#eefaff' : '#8ae4f8', speed: 0.24, up: 0.55, life: 0.62, gravity: 2.8, glow: 1.15, spread: 0.06 });
+      if (e.rec.type === 'airmancur' || e.rec.type === 'grand_fountain') {
+        const yOff = e.rec.type === 'grand_fountain' ? 1.32 : 0.78;
+        const rate = e.rec.type === 'grand_fountain' ? 8.5 : 5.5;
+        if (Math.random() < dt * rate * L) {
+          _tmpV.set(e.center.x, e.center.y + yOff, e.center.z);
+          this.bursts.emit(_tmpV, { n: 1, color: Math.random() < 0.45 ? '#eefaff' : '#8ae4f8', speed: 0.28, up: 0.58, life: 0.65, gravity: 2.8, glow: 1.15, spread: e.rec.type === 'grand_fountain' ? 0.14 : 0.06 });
         }
         continue;
+      }
+      if (e.rec.type === 'campfire') {
+        if (Math.random() < dt * 2.4 * L) {
+          _tmpV.set(e.center.x, e.center.y + 0.22, e.center.z);
+          this.bursts.emit(_tmpV, { n: 1, color: '#ff9a38', speed: 0.14, up: 0.65, life: 0.7, gravity: -0.35, glow: 3.2, spread: 0.08 });
+        }
+        continue;
+      }
+      if (e.rec.type === 'bathhouse') {
+        if (Math.random() < dt * 2.2 * L) {
+          const ry = e.group.rotation.y;
+          _tmpV.set(e.center.x + 0.36 * Math.sin(ry), e.center.y + 0.24, e.center.z + 0.36 * Math.cos(ry));
+          this.bursts.emit(_tmpV, { n: 1, color: '#e6f6ff', speed: 0.12, up: 0.34, life: 1.4, gravity: -0.32, spread: 0.65 });
+        }
       }
       const W = WORK_FX[e.rec.type];
       if (!W) continue;

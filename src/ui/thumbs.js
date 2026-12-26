@@ -154,7 +154,7 @@ function pump() {
   busy = true;
   const step = () => {
     const t0 = performance.now();
-    while (queue.length && performance.now() - t0 < 8) {
+    while (queue.length && performance.now() - t0 < 14) {
       const job = queue.shift();
       if (!cache.has(job.key)) {
         try {

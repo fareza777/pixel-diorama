@@ -113,9 +113,34 @@ export const PAINTS = [
   { name: 'Snow White', wall: '#f6f3ea', roof: '#5f7fa8' },
   { name: 'Wood Brown', wall: '#9a6a46', roof: '#5a3a22' },
   { name: 'Lavender', wall: '#c9b8ef', roof: '#6b4a8a' },
+  { name: 'Terracotta', wall: '#f2dec6', roof: '#c45b3b' },
+  { name: 'Sage Garden', wall: '#e6edd8', roof: '#5a7d5c' },
+  { name: 'Coastal Cream', wall: '#f8f2e4', roof: '#4d88a8' },
+  { name: 'Slate Blue', wall: '#d8e0eb', roof: '#3c4d6b' },
+  { name: 'Cherry Blossom', wall: '#fceaf0', roof: '#d96b90' },
+  { name: 'Autumn Ochre', wall: '#f5dfb8', roof: '#b56128' },
+  { name: 'Forest Pine', wall: '#d8d2be', roof: '#2d5a42' },
+  { name: 'Warm Sandstone', wall: '#ebcfa2', roof: '#9a5a36' },
+  { name: 'Royal Plum', wall: '#e4d8ee', roof: '#59366e' },
+  { name: 'Midnight Slate', wall: '#505668', roof: '#262b3a' },
   { name: 'Gold', wall: '#f2d27a', roof: '#c8752f', unlock: 'ach_rich' },
   { name: 'Neon', wall: '#2a2e3a', roof: '#ff3d8b', unlock: 'ach_city' },
   { name: 'Crystal', wall: '#bfe9ff', roof: '#7b3dff', unlock: 'ach_magic' },
+];
+
+export const ROAD_STYLES = [
+  { id: 'p', name: 'Dirt', col: '#d4b383', border: '#9c7c50' },
+  { id: 'c', name: 'Cobble', col: '#9aa0ac', border: '#5c616d' },
+  { id: 'b', name: 'Brick', col: '#c96f55', border: '#7f3e2e' },
+  { id: 'a', name: 'Asphalt', col: '#4a4e59', border: '#262932' },
+];
+
+export const DECO_FILTERS = [
+  { id: 'all', name: 'All' },
+  { id: 'fence', name: 'Fences & Arches' },
+  { id: 'garden', name: 'Trees & Gardens' },
+  { id: 'cozy', name: 'Lights & Cozy' },
+  { id: 'plaza', name: 'Plazas & Monuments' },
 ];
 
 // ---------------------------------------------------------------- buildings
@@ -170,7 +195,7 @@ export const BUILDINGS = {
   },
   kincir: {
     name: 'Windmill', cat: 'prod', size: 1, cost: { coins: 120, plank: 20 }, unlock: 4, notBiomes: ['kota'],
-    desc: 'Farms within 4 tiles produce 30% more.', jobs: 1, boost: { type: 'ladang', radius: 4, amount: 0.3 },
+    desc: 'Farms and patches within 4 tiles produce 30% more.', jobs: 1, boost: { type: ['ladang', 'berryfarm', 'herbgarden'], radius: 4, amount: 0.3 },
   },
   gudang: {
     name: 'Warehouse', cat: 'service', size: 1, cost: { coins: 80, wood: 20, stone: 10 }, unlock: 2,
@@ -193,35 +218,35 @@ export const BUILDINGS = {
     desc: 'A little lit-up shop. Steady coin income.', jobs: 2, produce: { coins: 5 }, happy: { amount: 3, radius: 2 },
   },
   sumur: {
-    name: 'Well', cat: 'deco', size: 1, cost: { coins: 30, stone: 10 }, unlock: 1,
+    name: 'Well', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 30, stone: 10 }, unlock: 1,
     desc: 'Fresh water for nearby villagers.', happy: { amount: 5, radius: 3 }, leisure: true,
   },
   taman: {
-    name: 'Park', cat: 'deco', size: 1, cost: { coins: 40, wood: 5 }, unlock: 2,
+    name: 'Park', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 40, wood: 5 }, unlock: 2,
     desc: 'Flowers, benches and little trees. Villagers love to relax here.', happy: { amount: 8, radius: 3 }, leisure: true,
   },
   lampu: {
-    name: 'Street Lamp', cat: 'deco', size: 1, cost: { coins: 15, stone: 3 }, unlock: 1, small: true,
+    name: 'Street Lamp', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 15, stone: 3 }, unlock: 1, small: true,
     desc: 'Lights up the night. Villagers feel safer.', happy: { amount: 2, radius: 2 },
   },
   pohon: {
-    name: 'Shade Tree', cat: 'deco', size: 1, cost: { coins: 10 }, unlock: 1, small: true,
+    name: 'Shade Tree', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 10 }, unlock: 1, small: true,
     desc: 'A pretty tree that gives shade.', happy: { amount: 2, radius: 2 },
   },
   bunga: {
-    name: 'Flower Bed', cat: 'deco', size: 1, cost: { coins: 25 }, unlock: 2, small: true,
+    name: 'Flower Bed', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 25 }, unlock: 2, small: true,
     desc: 'A colorful patch of flowers.', happy: { amount: 4, radius: 2 },
   },
   bangku: {
-    name: 'Bench', cat: 'deco', size: 1, cost: { coins: 12, wood: 3 }, unlock: 1, small: true,
+    name: 'Bench', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 12, wood: 3 }, unlock: 1, small: true,
     desc: 'A comfy place to sit.', happy: { amount: 2, radius: 2 }, leisure: true,
   },
   airmancur: {
-    name: 'Fountain', cat: 'deco', size: 1, cost: { coins: 180, stone: 30, brick: 10 }, unlock: 6,
+    name: 'Fountain', cat: 'deco', dcat: 'plaza', size: 1, cost: { coins: 180, stone: 30, brick: 10 }, unlock: 6,
     desc: 'A stone fountain that freshens up the square.', happy: { amount: 12, radius: 4 }, leisure: true,
   },
   monumen: {
-    name: 'Monument', cat: 'deco', size: 1, cost: { coins: 320, stone: 40, tool: 6 }, unlock: 10,
+    name: 'Monument', cat: 'deco', dcat: 'plaza', size: 1, cost: { coins: 320, stone: 40, tool: 6 }, unlock: 10,
     desc: 'A stone pillar crowned with a golden globe. The whole island is proud of it.', happy: { amount: 15, radius: 5 },
   },
   // ---- production chains and town services (v1.1)
@@ -258,16 +283,16 @@ export const BUILDINGS = {
     desc: 'Quiet reading rooms. Bookworms adore it, and it earns a little XP.', jobs: 1, produce: { xp: 1.5 }, leisure: true, happy: { amount: 9, radius: 3 },
   },
   taman_bermain: {
-    name: 'Playground', cat: 'deco', size: 1, cost: { coins: 140, wood: 20, plank: 8 }, unlock: 5,
+    name: 'Playground', cat: 'deco', dcat: 'plaza', size: 1, cost: { coins: 140, wood: 20, plank: 8 }, unlock: 5,
     desc: 'Swings and a slide. Villagers love to play here in the evening.', happy: { amount: 9, radius: 3 }, leisure: true,
   },
   panggung: {
-    name: 'Gazebo', cat: 'deco', size: 2, cost: { coins: 480, plank: 30, brick: 15 }, unlock: 10,
+    name: 'Gazebo', cat: 'deco', dcat: 'plaza', size: 2, cost: { coins: 480, plank: 30, brick: 15 }, unlock: 10,
     desc: 'A shady gazebo with string lights and tea. Villagers gather every evening to chat and play board games.', jobs: 1, produce: { coins: 2 }, happy: { amount: 14, radius: 5 }, leisure: true, stage: true,
   },
   menara_air: {
     name: 'Water Tower', cat: 'service', size: 1, cost: { coins: 360, brick: 20, plank: 20 }, unlock: 11,
-    desc: 'Fresh water for the whole town: farms and orchards in range grow 20% faster.', happy: { amount: 5, radius: 5 }, boost: { type: ['ladang', 'kebun'], radius: 5, amount: 0.2 },
+    desc: 'Fresh water for the whole town: farms, orchards and greenhouses in range grow 20% faster.', happy: { amount: 5, radius: 5 }, boost: { type: ['ladang', 'kebun', 'berryfarm', 'herbgarden', 'greenhouse'], radius: 5, amount: 0.2 },
   },
   // ---- the Grand Update (v1.2): fire safety, trade, finance, culture, science
   pemadam: {
@@ -345,6 +370,194 @@ export const BUILDINGS = {
     name: 'Great Glow Tree', cat: 'special', size: 2, cost: { coins: 2500, crystal: 30, essence: 6 }, unlock: 19, biomes: ['fantasi'], limit: 1,
     desc: 'A giant tree with glowing leaves. The whole island is happy.', happy: { amount: 25, radius: 10 }, leisure: true, landmark: true,
   },
+
+  // ---- v1.4 Grand Architect Expansion: +44 buildings, decorations & universal landmarks
+
+  // Homes (+6, all enterable)
+  pondok: {
+    name: 'Garden Cottage', cat: 'home', size: 1, cost: { coins: 45, wood: 8 }, unlock: 1,
+    desc: 'A quaint stone-and-timber cottage with flower boxes for 2 villagers.', housing: 2, housingPerLevel: 2, tax: 1.4, happy: { amount: 2, radius: 2 },
+  },
+  townhouse: {
+    name: 'Townhouse', cat: 'home', size: 1, cost: { coins: 130, wood: 15, stone: 10 }, unlock: 3,
+    desc: 'A tall, narrow two-story town home with shutters and a balcony for 4 villagers.', housing: 4, housingPerLevel: 2, tax: 1.9,
+  },
+  rowhouse: {
+    name: 'Terrace Homes', cat: 'home', size: 2, cost: { coins: 240, plank: 15, brick: 10 }, unlock: 5,
+    desc: 'Three cozy joined cottages lining the street. Fits 7 villagers.', housing: 7, housingPerLevel: 3, tax: 2.0, happy: { amount: 2, radius: 2 },
+  },
+  boathouse: {
+    name: 'Waterfront Home', cat: 'home', size: 1, cost: { coins: 190, plank: 18, stone: 10 }, unlock: 6, needWater: true,
+    desc: 'Must be built by the water. A lakeside cottage with its own wooden pier and rowboat.', housing: 4, housingPerLevel: 2, tax: 2.1, happy: { amount: 4, radius: 3 },
+  },
+  courtyard: {
+    name: 'Courtyard House', cat: 'home', size: 2, cost: { coins: 340, brick: 18, plank: 20 }, unlock: 8,
+    desc: 'A peaceful estate wrapped around a private tree courtyard for 8 villagers.', housing: 8, housingPerLevel: 3, tax: 2.2, happy: { amount: 6, radius: 3 },
+  },
+  manor: {
+    name: 'Grand Manor', cat: 'home', size: 2, cost: { coins: 650, brick: 35, glass: 15, plank: 25 }, unlock: 12,
+    desc: 'A stately estate with twin chimneys, pillared entrance and manicured hedges for 14 villagers.', housing: 14, housingPerLevel: 5, tax: 2.8, happy: { amount: 8, radius: 4 },
+  },
+
+  // Production (+7)
+  berryfarm: {
+    name: 'Berry Patch', cat: 'prod', size: 1, cost: { coins: 65, wood: 10 }, unlock: 2, notBiomes: ['kota'],
+    desc: 'Compact sunlit berry rows and harvest baskets. Produces food in tight village spaces.', jobs: 1, produce: { food: 1.5 },
+  },
+  apiary: {
+    name: 'Beehives', cat: 'prod', size: 1, cost: { coins: 95, wood: 18 }, unlock: 3, notBiomes: ['kota', 'gunung'],
+    desc: 'Wooden hives among wildflowers. Produces honey (food & coins) and boosts nearby farms +20%.', jobs: 1, produce: { food: 1.1, coins: 1.2 }, boost: { type: ['ladang', 'kebun', 'berryfarm', 'herbgarden'], radius: 4, amount: 0.2 }, happy: { amount: 3, radius: 2 },
+  },
+  herbgarden: {
+    name: 'Herb Garden', cat: 'prod', size: 1, cost: { coins: 120, wood: 12, stone: 8 }, unlock: 4, notBiomes: ['kota'],
+    desc: 'Fragrant terraced tea and herb beds with drying racks. Produces food, coins and fresh cheer.', jobs: 1, produce: { food: 1.2, coins: 1.8 }, happy: { amount: 5, radius: 3 },
+  },
+  dairy: {
+    name: 'Creamery Barn', cat: 'prod', size: 2, cost: { coins: 220, plank: 15, wood: 20 }, unlock: 6, notBiomes: ['kota'],
+    desc: 'A rustic timber creamery with hay bales, milk churns and cheese cellar. Produces food and coins.', jobs: 2, produce: { food: 2.8, coins: 1.5 },
+  },
+  greenhouse: {
+    name: 'Greenhouse', cat: 'prod', size: 2, cost: { coins: 320, glass: 12, plank: 15, brick: 10 }, unlock: 7,
+    desc: 'A warm glass conservatory that grows abundant food all year—never slowed down by winter.', jobs: 2, produce: { food: 3.4 }, happy: { amount: 4, radius: 3 }, winterProof: true,
+  },
+  carpenter: {
+    name: 'Joinery', cat: 'prod', size: 1, cost: { coins: 260, plank: 15, stone: 15 }, unlock: 7,
+    desc: 'Crafts fine wooden furniture from planks and sells it for steady coin profit.', jobs: 2, consume: { plank: 0.9 }, produce: { coins: 7.5 },
+  },
+  foundry: {
+    name: 'Iron Foundry', cat: 'prod', size: 1, cost: { coins: 380, brick: 25, ore: 15 }, unlock: 9,
+    desc: 'Forges Iron Ore and Planks directly into Tools inside a glowing brick hearth.', jobs: 2, consume: { ore: 1.2, plank: 0.5 }, produce: { tool: 0.35 },
+  },
+
+  // Services (+7)
+  teahouse: {
+    name: 'Tea House', cat: 'service', size: 1, cost: { coins: 100, wood: 16, stone: 6 }, unlock: 2,
+    desc: 'Warm tea, wooden tables and glowing porch lanterns. Villagers unwind here after work.', jobs: 1, produce: { coins: 2.2 }, leisure: true, happy: { amount: 7, radius: 3 },
+  },
+  florist: {
+    name: 'Flower Shop', cat: 'service', size: 1, cost: { coins: 130, wood: 14, plank: 6 }, unlock: 3,
+    desc: 'A bright corner florist overflowing with colorful bouquets. Lifts the mood of the whole block.', jobs: 1, produce: { coins: 2.6 }, leisure: true, happy: { amount: 10, radius: 4 },
+  },
+  postoffice: {
+    name: 'Post Office', cat: 'service', size: 1, cost: { coins: 160, plank: 12, brick: 8 }, unlock: 4,
+    desc: 'Keeps letters and parcels moving between islands. Earns coins, XP and town pride.', jobs: 1, produce: { coins: 2.5, xp: 1.2 }, happy: { amount: 5, radius: 4 },
+  },
+  bookshop: {
+    name: 'Bookshop', cat: 'service', size: 1, cost: { coins: 240, plank: 18, glass: 5 }, unlock: 6,
+    desc: 'A cozy timber bookshop with window displays and outdoor carts. Earns coins and XP.', jobs: 1, produce: { coins: 3.5, xp: 1.4 }, leisure: true, happy: { amount: 7, radius: 3 },
+  },
+  inn: {
+    name: 'Cozy Inn', cat: 'service', size: 2, cost: { coins: 320, plank: 25, brick: 15 }, unlock: 6,
+    desc: 'A welcoming two-story village inn with guest rooms, warm meals and lantern patio.', jobs: 2, housing: 4, housingPerLevel: 2, tax: 2.0, produce: { coins: 4.5 }, leisure: true, happy: { amount: 9, radius: 4 },
+  },
+  bathhouse: {
+    name: 'Hot Spring Spa', cat: 'service', size: 2, cost: { coins: 520, stone: 40, brick: 20, plank: 20 }, unlock: 10,
+    desc: 'Steaming mineral pools behind warm cedar screens. Villagers adore relaxing here.', jobs: 2, produce: { coins: 4 }, leisure: true, happy: { amount: 15, radius: 5 },
+  },
+  clockpavilion: {
+    name: 'Clock Pavilion', cat: 'service', size: 1, cost: { coins: 480, brick: 25, glass: 10, tool: 3 }, unlock: 11,
+    desc: 'An arched village clock tower whose hands keep real island time. Earns XP and cheers the square.', jobs: 1, produce: { xp: 1.8 }, leisure: true, happy: { amount: 11, radius: 5 },
+  },
+
+  // Decorations (+20 -> 30 total!)
+  hedge: {
+    name: 'Trimmed Hedge', cat: 'deco', dcat: 'fence', size: 1, cost: { coins: 10 }, unlock: 1, small: true,
+    desc: 'A neatly sculpted garden hedge with tiny blossoms. Great for lining paths.', happy: { amount: 2, radius: 2 },
+  },
+  fence_wood: {
+    name: 'Wooden Fence', cat: 'deco', dcat: 'fence', size: 1, cost: { coins: 8, wood: 2 }, unlock: 1, small: true,
+    desc: 'A rustic wooden fence with a corner post to frame farms, yards and lanes.', happy: { amount: 1, radius: 2 },
+  },
+  signpost: {
+    name: 'Village Signpost', cat: 'deco', dcat: 'fence', size: 1, cost: { coins: 12, wood: 2 }, unlock: 1, small: true,
+    desc: 'A wooden crossroads signpost and notice board for busy village corners.', happy: { amount: 2, radius: 2 },
+  },
+  planter: {
+    name: 'Stone Planter', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 18, stone: 3 }, unlock: 1, small: true,
+    desc: 'A carved stone planter with a sculpted evergreen shrub and flower border.', happy: { amount: 3, radius: 2 },
+  },
+  campfire: {
+    name: 'Campfire Ring', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 20, wood: 4, stone: 4 }, unlock: 1, small: true,
+    desc: 'Crackling logs inside a stone ring with sitting benches and warm night glow.', happy: { amount: 4, radius: 3 }, leisure: true,
+  },
+  stone_wall: {
+    name: 'Stone Wall', cat: 'deco', dcat: 'fence', size: 1, cost: { coins: 14, stone: 3 }, unlock: 2, small: true,
+    desc: 'A low cobblestone garden wall with stepped stone caps for terraces and plazas.', happy: { amount: 2, radius: 2 },
+  },
+  cypress: {
+    name: 'Cypress Trio', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 18 }, unlock: 2, small: true,
+    desc: 'Slender ornamental evergreens framed by river pebbles.', happy: { amount: 3, radius: 2 },
+  },
+  garden_lamp: {
+    name: 'Garden Lantern', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 22, stone: 4 }, unlock: 2, small: true,
+    desc: 'A carved stone path lantern that casts a warm golden pool along walkways.', happy: { amount: 3, radius: 2 },
+  },
+  picnic: {
+    name: 'Picnic Spot', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 35, wood: 6 }, unlock: 2, small: true,
+    desc: 'A checkered picnic table, sun umbrella and basket on soft grass.', happy: { amount: 5, radius: 3 }, leisure: true,
+  },
+  lantern_post: {
+    name: 'Hanging Lanterns', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 28, wood: 4 }, unlock: 3, small: true,
+    desc: 'Twin warm paper lanterns suspended from a curved timber post.', happy: { amount: 4, radius: 3 },
+  },
+  flower_cart: {
+    name: 'Flower Cart', cat: 'deco', dcat: 'cozy', size: 1, cost: { coins: 42, wood: 8 }, unlock: 3, small: true,
+    desc: 'A striped wooden handcart brimming with fresh seasonal blossoms.', happy: { amount: 5, radius: 3 },
+  },
+  flower_arch: {
+    name: 'Flower Arch', cat: 'deco', dcat: 'fence', size: 1, cost: { coins: 45, wood: 8 }, unlock: 3, small: true, keepRoad: true,
+    desc: 'A walkable garden archway draped in blossoms and fairy lanterns. Fits over roads!', happy: { amount: 6, radius: 3 },
+  },
+  cherry_tree: {
+    name: 'Blossom Tree', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 40 }, unlock: 4, small: true,
+    desc: 'A full pink-and-cream flowering tree with a warm hanging branch lantern.', happy: { amount: 6, radius: 3 }, leisure: true,
+  },
+  pergola: {
+    name: 'Vine Pergola', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 60, plank: 6 }, unlock: 4, small: true, keepRoad: true,
+    desc: 'A walkable timber arbor shaded by hanging vines and blossoms. Fits over roads!', happy: { amount: 7, radius: 3 }, leisure: true,
+  },
+  koi_pond: {
+    name: 'Garden Pond', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 95, stone: 15 }, unlock: 4,
+    desc: 'A tranquil stone-rimmed water garden with floating lily pads, lotus blooms and a lantern.', happy: { amount: 9, radius: 3 }, leisure: true,
+  },
+  plaza_square: {
+    name: 'Sunburst Plaza', cat: 'deco', dcat: 'plaza', size: 2, cost: { coins: 120, stone: 24, brick: 8 }, unlock: 4,
+    desc: 'A walkable 2x2 patterned stone-and-terracotta town square with corner lamps.', happy: { amount: 10, radius: 4 }, leisure: true,
+  },
+  zen_garden: {
+    name: 'Pebble Garden', cat: 'deco', dcat: 'garden', size: 1, cost: { coins: 85, stone: 14, sand: 6 }, unlock: 5,
+    desc: 'A walkable raked gravel courtyard with smooth boulders, dwarf shrubs and bamboo spout.', happy: { amount: 8, radius: 3 }, leisure: true,
+  },
+  sundial: {
+    name: 'Garden Sundial', cat: 'deco', dcat: 'plaza', size: 1, cost: { coins: 110, stone: 18 }, unlock: 5,
+    desc: 'A gleaming brass sundial set atop an octagonal marble pedestal and neat hedges.', happy: { amount: 8, radius: 4 },
+  },
+  arch_gate: {
+    name: 'Town Archway', cat: 'deco', dcat: 'fence', size: 2, cost: { coins: 220, stone: 30, brick: 16 }, unlock: 7, keepRoad: true,
+    desc: 'A walkable stone-and-brick gateway that spans wide roads with fluttering banners and lamps.', happy: { amount: 11, radius: 4 },
+  },
+  pavilion: {
+    name: 'Garden Pavilion', cat: 'deco', dcat: 'plaza', size: 2, cost: { coins: 280, plank: 22, stone: 18 }, unlock: 8,
+    desc: 'A graceful tiered lakeside pavilion with carved railings, tea table and warm lanterns.', happy: { amount: 13, radius: 5 }, leisure: true,
+  },
+
+  // Universal Grand Landmarks (+4, buildable on any island!)
+  grand_fountain: {
+    name: 'Grand Fountain', cat: 'special', size: 2, cost: { coins: 620, stone: 50, brick: 25, glass: 10 }, unlock: 8, limit: 1,
+    desc: 'A three-tiered illuminated marble centerpiece with cascading water arcs and floral urns.', happy: { amount: 18, radius: 7 }, leisure: true, landmark: true,
+  },
+  conservatory: {
+    name: 'Botanical Dome', cat: 'special', size: 2, cost: { coins: 850, glass: 35, brick: 30, plank: 25 }, unlock: 10, limit: 1,
+    desc: 'A grand ribbed glass conservatory sheltering rare botanical trees. Earns XP and delights every visitor.', jobs: 2, produce: { xp: 2.0 }, happy: { amount: 20, radius: 8 }, leisure: true, landmark: true,
+  },
+  stone_aqueduct: {
+    name: 'Spring Aqueduct', cat: 'special', size: 2, cost: { coins: 950, stone: 70, brick: 40 }, unlock: 12, limit: 1, keepRoad: true,
+    desc: 'A monumental walkable stone arch carrying fresh spring water. Boosts farms within 6 tiles +25%!', happy: { amount: 19, radius: 7 }, boost: { type: ['ladang', 'kebun', 'berryfarm', 'herbgarden', 'greenhouse'], radius: 6, amount: 0.25 }, landmark: true,
+  },
+  starlight_spire: {
+    name: 'Starlight Pavilion', cat: 'special', size: 2, cost: { coins: 1600, brick: 40, glass: 30, crystal: 12, tool: 6 }, unlock: 15, limit: 1,
+    desc: 'An elevated marble terrace crowned with brass astrolabe rings and a glowing crystal spire.', happy: { amount: 24, radius: 9 }, leisure: true, landmark: true,
+  },
 };
 export const BUILD_CATS = [
   { id: 'home', name: 'Homes' },
@@ -354,8 +567,11 @@ export const BUILD_CATS = [
   { id: 'special', name: 'Landmarks' },
 ];
 export const MAX_LEVEL = 3;
-// buildings villagers walk through (fields, parks, open squares)
-export const WALKABLE_TYPES = ['ladang', 'taman', 'pasar', 'kebun', 'taman_bermain'];
+// buildings villagers walk through (fields, parks, open squares, arches, pergolas)
+export const WALKABLE_TYPES = [
+  'ladang', 'taman', 'pasar', 'kebun', 'taman_bermain',
+  'berryfarm', 'herbgarden', 'picnic', 'flower_arch', 'pergola', 'plaza_square', 'zen_garden', 'arch_gate', 'stone_aqueduct',
+];
 export const upgradeCost = (def, level) => {
   const out = {};
   const k = level === 1 ? 1.2 : 2.2;
@@ -521,6 +737,11 @@ export const QUESTS = [
   { id: 'q41', title: 'Gold Reserves', desc: 'Build a Bank.', goals: [{ type: 'build', id: 'bank', n: 1 }], reward: { coins: 1200, xp: 500 }, after: 'q32' },
   { id: 'q42', title: 'House of Wonders', desc: 'Build a Museum.', goals: [{ type: 'build', id: 'museum', n: 1 }], reward: { coins: 1600, xp: 650, crystal: 4 }, after: 'q41' },
   { id: 'q43', title: 'Five-Star Paradise', desc: 'Earn a 5-star rating on any island.', goals: [{ type: 'stars', n: 5 }], reward: { coins: 2500, xp: 1000, crystal: 8 }, after: 'q37' },
+  // ---- v1.4 Grand Architect
+  { id: 'q44', title: 'Garden Charm', desc: 'Place 5 decorations to brighten your village.', goals: [{ type: 'deco', n: 5 }], reward: { coins: 180, xp: 90, wood: 25 }, after: 'q7' },
+  { id: 'q45', title: 'Year-Round Harvest', desc: 'Build a Greenhouse so crops thrive even in winter.', goals: [{ type: 'build', id: 'greenhouse', n: 1 }], reward: { coins: 450, xp: 240, food: 40 }, after: 'q29' },
+  { id: 'q46', title: 'Master Architect', desc: 'Have 18 different building types on one island.', goals: [{ type: 'variety', n: 18 }], reward: { coins: 850, xp: 400, brick: 30 }, after: 'q37' },
+  { id: 'q47', title: 'Grand Centerpiece', desc: 'Build a Grand Fountain to crown your town square.', goals: [{ type: 'build', id: 'grand_fountain', n: 1 }], reward: { coins: 1100, xp: 520, crystal: 4 }, after: 'q46' },
   { id: 'q23', title: 'Tree of Life', desc: 'Plant the Tree of Life on the Fantasy Isle.', goals: [{ type: 'build', id: 'pohonkehidupan', n: 1 }], reward: { coins: 6000, xp: 2500 }, after: 'q22' },
 ];
 
@@ -568,6 +789,10 @@ export const ACHIEVEMENTS = [
   { id: 'ach_star5', name: 'Five Stars', desc: 'Earn a 5-star rating on an island.', stat: 'maxstars', n: 5, reward: { coins: 2000 } },
   { id: 'ach_stars20', name: 'Star Collector', desc: 'Collect 20 island stars.', stat: 'stars', n: 20, reward: { coins: 5000, essence: 2 } },
   { id: 'ach_level30', name: 'Living Legend', desc: 'Reach the top level, 30.', stat: 'level', n: 30, reward: { coins: 10000, crystal: 20 } },
+  // ---- v1.4
+  { id: 'ach_deco25', name: 'Master Decorator', desc: 'Have 25 decorations placed across your islands.', stat: 'decos', n: 25, reward: { coins: 600, xp: 250 } },
+  { id: 'ach_variety18', name: 'Town Planner', desc: 'Build 18 different building types on one island.', stat: 'variety', n: 18, reward: { coins: 900, xp: 350 } },
+  { id: 'ach_variety32', name: 'Grand Architect', desc: 'Build 32 different building types on one island.', stat: 'variety', n: 32, reward: { coins: 3500, crystal: 10 } },
 ];
 
 // ---------------------------------------------------------------- random events
@@ -856,7 +1081,7 @@ export const EVENTS = [
     id: 'snowfest', name: 'Snow Festival', icon: 'snowflake', kind: 'good', hours: 6, weight: 3, minPop: 4, seasons: ['winter'], notBiomes: ['pantai', 'gurun'], start: [9, 16],
     desc: 'Snowball fights and hot cocoa! Happiness up, villagers gather to cheer.',
     flavor: 'Fresh snow, bright scarves and the smell of roasting chestnuts.',
-    effect: ['Happiness +10', 'Diners earn +60% coins'], fx: { weather: 'snow', mood: 10, type: { kedai: 1.6 }, gather: [11, 16], gatherFor: 3, pose: 'cheer' },
+    effect: ['Happiness +10', 'Diners, Tea Houses, Inns and Spas earn +60%'], fx: { weather: 'snow', mood: 10, type: { kedai: 1.6, teahouse: 1.6, inn: 1.6, bathhouse: 1.6 }, gather: [11, 16], gatherFor: 3, pose: 'cheer' },
   },
   {
     id: 'drought', name: 'Dry Spell', icon: 'sun', kind: 'bad', hours: 8, weight: 2, seasons: ['summer'], notBiomes: ['kota', 'fantasi'], needs: 'ladang',
@@ -887,7 +1112,7 @@ export const EVENTS = [
     id: 'tourists', name: 'Tourist Season', icon: 'compass', kind: 'visit', hours: 6, weight: 2, minLevel: 5, minPop: 8, seasons: ['summer', 'spring'], start: [8, 14],
     desc: 'Tourists flock to the island! Shops, diners and markets earn +70%.',
     flavor: 'Cameras click, sun hats bob along the streets and the cash registers ring.',
-    effect: ['Shops, diners, markets and gazebos earn +70%', 'Sell prices +20%'], fx: { type: { toko: 1.7, kedai: 1.7, pasar: 1.7, panggung: 1.7 }, sell: 1.2, mood: 3 },
+    effect: ['Shops, diners, inns, markets and gazebos earn +70%', 'Sell prices +20%'], fx: { type: { toko: 1.7, kedai: 1.7, pasar: 1.7, panggung: 1.7, teahouse: 1.7, florist: 1.7, bookshop: 1.7, inn: 1.7 }, sell: 1.2, mood: 3 },
   },
 
   // ---- v1.3: biome hazards, each countered by a building (counter / guardFx / guardText)
@@ -937,7 +1162,9 @@ export const TIPS = [
   'Villagers work from morning to evening. At night they go home to sleep.',
   'Parks, wells and fountains make nearby villagers happier.',
   'Happy villagers pay more taxes and attract new villagers.',
-  'Build Roads so villagers walk faster.',
+  'Build Roads in Dirt, Cobble, Brick or Asphalt so villagers walk faster.',
+  'Flower Arches, Vine Pergolas, Town Archways and Spring Aqueducts fit right over roads!',
+  'Greenhouses keep producing full food harvests even in the middle of winter.',
   'Windmills speed up nearby Farms.',
   'Sell goods at the Market when the Merchant Caravan visits for big profits.',
   'Production keeps going while the game is closed, for up to 8 hours.',

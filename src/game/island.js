@@ -10,9 +10,10 @@ export const HALF = N / 2;
 // tile types
 export const T = {
   grass: 'g', sand: 's', water: 'w', rock: 'r', snow: 'n', dirt: 'd', path: 'p', magic: 'm', asphalt: 'a', pave: 'v',
+  cobble: 'c', brick: 'b',
 };
-export const WALKABLE = new Set(['g', 's', 'r', 'n', 'd', 'p', 'm', 'a', 'v']);
-export const ROADS = new Set(['p', 'a']);
+export const WALKABLE = new Set(['g', 's', 'r', 'n', 'd', 'p', 'm', 'a', 'v', 'c', 'b']);
+export const ROADS = new Set(['p', 'c', 'b', 'a']);
 
 export const idx = (i, j) => i * N + j;
 export const inside = (i, j) => i >= 0 && j >= 0 && i < N && j < N;

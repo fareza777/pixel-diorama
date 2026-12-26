@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // ---------------------------------------------------------------- relief
 
 const RELIEF_MAX_LEVEL = 8;
-const FOOD_BUILDINGS = ['ladang', 'nelayan', 'kebun', 'peternakan', 'roti'];
+const FOOD_BUILDINGS = ['ladang', 'nelayan', 'kebun', 'peternakan', 'roti', 'berryfarm', 'apiary', 'herbgarden', 'dairy', 'greenhouse'];
 
 // ---------------------------------------------------------------- projects
 

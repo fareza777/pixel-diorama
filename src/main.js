@@ -25,7 +25,7 @@ const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 // big icon on top of an announcement (sits above the spinning .burst background)
 const evIcon = (name) => `<div style="position:relative;margin:0 auto 0.2em">${icon(name || 'event', 'xl')}</div>`;
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const SPLASH_MIN_MS = 1700; // how long the studio card shows at least
 const SPLASH_T0 = performance.now(); // when the page (and the splash) came up
 const TITLE_HOUR = 10.5;

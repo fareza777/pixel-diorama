@@ -686,6 +686,111 @@ export const FURNITURE = {
       b.box(0.44, 0.006, 0.006, '#3a3e48', 0, 0.85, 0.03);
     },
   },
+  // ---- v1.4 Grand Architect interior furniture (+8)
+  daybed: {
+    name: 'Daybed Lounger', cat: 'bed', icon: 'bed', size: [2, 1], cost: { coins: 170, plank: 4 }, comfort: 5, sleeps: 1, unlock: 3,
+    spots: [{ x: 0, z: 0.05, h: 0.19, yaw: FACE }],
+    build(b, c) {
+      legs4(b, 0.88, 0.44, 0.11, WD);
+      b.box(0.9, 0.06, 0.46, W, 0, 0.09, 0);
+      b.box(0.84, 0.07, 0.42, c.blanket, 0, 0.14, 0, {}, 'smooth');
+      b.box(0.9, 0.24, 0.05, W, 0, 0.14, -0.21);
+      for (const sx of [-1, 1]) b.box(0.05, 0.22, 0.46, W, sx * 0.43, 0.14, 0);
+      pillow(b, -0.28, 0.21, -0.06, 0.18, c.blanket2);
+      pillow(b, 0.28, 0.21, -0.06, 0.18, '#ffffff');
+    },
+  },
+  teaTable: {
+    name: 'Low Tea Table', cat: 'table', icon: 'furniture', size: [2, 1], cost: { coins: 120, plank: 3 }, comfort: 5, fun: 2, unlock: 2,
+    build(b, c) {
+      legs4(b, 0.78, 0.38, 0.14, WD, 0.04, 0.04);
+      b.box(0.84, 0.04, 0.44, W, 0, 0.14, 0);
+      b.box(0.32, 0.014, 0.24, c.cloth, 0, 0.182, 0, {}, 'smooth');
+      b.ball(0.042, '#f4efe6', -0.04, 0.225, 0, { sy: 0.82 }, 'smooth', 0);
+      for (const x of [0.06, 0.11]) b.cyl(0.02, 0.016, 0.032, '#e6d8be', x, 0.196, 0.03, {}, 'smooth', 6);
+    },
+  },
+  kitchenIsland: {
+    name: 'Kitchen Island', cat: 'kitchen', icon: 'kitchen', size: [2, 1], cost: { coins: 220, plank: 5, stone: 4 }, comfort: 6, cook: true, unlock: 5,
+    build(b) {
+      b.box(0.9, 0.36, 0.42, '#efe8dc', 0, 0, 0);
+      b.box(0.94, 0.045, 0.46, '#c8c4bc', 0, 0.36, 0, {}, 'smooth');
+      b.box(0.24, 0.02, 0.18, WL, -0.22, 0.405, 0);
+      b.cyl(0.075, 0.07, 0.08, '#c9533f', 0.2, 0.405, -0.04, {}, 'smooth', 8);
+      b.box(0.06, 0.02, 0.02, '#4d8f45', -0.22, 0.425, 0.02, {}, 'leaf');
+    },
+  },
+  teaStand: {
+    name: 'Tea Cabinet', cat: 'kitchen', icon: 'shelf', size: [1, 1], cost: { coins: 110, plank: 3 }, comfort: 4, unlock: 3,
+    build(b) {
+      b.box(0.42, 0.36, 0.28, W, 0, 0, -0.04);
+      b.box(0.44, 0.03, 0.3, WD, 0, 0.36, -0.04);
+      b.cyl(0.045, 0.04, 0.07, '#c8724e', -0.09, 0.39, -0.04, {}, 'smooth', 8);
+      b.cyl(0.032, 0.03, 0.06, '#5a9464', 0.06, 0.39, -0.05, {}, 'smooth', 8);
+      b.cyl(0.032, 0.03, 0.06, '#d8a84a', 0.14, 0.39, -0.05, {}, 'smooth', 8);
+    },
+  },
+  grandBookcase: {
+    name: 'Grand Bookcase', cat: 'storage', icon: 'shelf', size: [2, 1], cost: { coins: 260, plank: 8 }, comfort: 8, fun: 3, unlock: 6,
+    build(b) {
+      // hollow open-front bookcase so all colorful books show clearly!
+      b.box(0.92, 0.88, 0.04, WD, 0, 0, -0.18);
+      for (const sx of [-1, 1]) b.box(0.045, 0.88, 0.24, WD, sx * 0.44, 0, -0.08);
+      b.box(0.92, 0.08, 0.24, WD, 0, 0, -0.08);
+      for (let row = 0; row < 3; row++) {
+        const y = 0.1 + row * 0.25;
+        b.box(0.84, 0.025, 0.22, W, 0, y, -0.07);
+        for (let k = 0; k < 8; k++) {
+          const col = ['#c94a3d', '#3f6fb0', '#4d8f45', '#e2b33c', '#8a5a9a'][((row * 3 + k) % 5)];
+          b.box(0.07, 0.15 + (k % 2) * 0.03, 0.14, col, -0.35 + k * 0.1, y + 0.025, -0.04, {}, 'smooth');
+        }
+      }
+      b.box(0.96, 0.04, 0.28, WD, 0, 0.88, -0.08);
+    },
+  },
+  terrarium: {
+    name: 'Glass Terrarium', cat: 'deco', icon: 'flower', size: [1, 1], cost: { coins: 180, glass: 4, wood: 4 }, comfort: 6, unlock: 5,
+    build(b) {
+      // open-front brass botanical display case so the miniature garden & flowers show vividly!
+      b.box(0.32, 0.24, 0.32, W, 0, 0, 0);
+      b.box(0.28, 0.04, 0.28, '#5a3e28', 0, 0.24, 0, {}, 'rough');
+      // rear frosted glass panel & slim top brass-and-glass canopy
+      b.box(0.28, 0.34, 0.02, '#bfe9ff', 0, 0.24, -0.14, {}, 'smooth');
+      b.box(0.32, 0.025, 0.32, BRASS, 0, 0.58, 0, {}, 'smooth');
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.02, 0.36, 0.02, BRASS, sx * 0.15, 0.24, sz * 0.15);
+      // lush visible botanical foliage & blossoms inside
+      b.ball(0.095, '#4ca64e', -0.04, 0.36, -0.02, {}, 'leaf', 1);
+      b.ball(0.075, '#6ec45a', 0.06, 0.34, 0.04, {}, 'leaf', 1);
+      b.ball(0.04, '#ff8fb1', -0.05, 0.44, 0.04, {}, 'smooth', 0);
+      b.ball(0.036, '#ffd23d', 0.06, 0.41, 0.06, {}, 'smooth', 0);
+      b.glowBall(0.032, '#ffe49e', 4.5, 0, 0.55, 0, '#e8d080');
+    },
+    light: { y: 0.56, color: '#ffe49e', power: 0.7 },
+  },
+  lanternLamp: {
+    name: 'Paper Lantern', cat: 'light', icon: 'lantern', size: [1, 1], cost: { coins: 95, wood: 3 }, comfort: 5, unlock: 2,
+    build(b) {
+      b.cyl(0.09, 0.11, 0.04, WD, 0, 0, 0, {}, 'solid', 8);
+      b.cyl(0.018, 0.022, 0.44, WD, 0, 0.04, 0, {}, 'solid', 6);
+      b.glowBox(0.16, 0.26, 0.16, '#ffd280', 4.5, 0, 0.46, 0, {}, '#f4e6c8');
+      b.box(0.18, 0.02, 0.18, WD, 0, 0.46, 0);
+      b.box(0.18, 0.02, 0.18, WD, 0, 0.72, 0);
+    },
+    light: { y: 0.6, color: '#ffd280', power: 1.2 },
+  },
+  hearthStone: {
+    name: 'Stone Hearth', cat: 'light', icon: 'fire', size: [2, 1], cost: { coins: 340, stone: 12, brick: 6 }, comfort: 9, unlock: 7,
+    build(b) {
+      b.box(0.86, 0.06, 0.42, '#8d909b', 0, 0, -0.02, {}, 'rough');
+      b.box(0.76, 0.62, 0.3, '#a4a7b0', 0, 0.06, -0.08, {}, 'rough');
+      b.box(0.84, 0.06, 0.36, WD, 0, 0.68, -0.07);
+      b.box(0.4, 0.32, 0.1, '#241c1a', 0, 0.08, 0.04);
+      b.glowBox(0.28, 0.16, 0.04, '#ff7a28', 6.5, 0, 0.1, 0.08, {}, '#ff7a28', true);
+      b.cyl(0.04, 0.03, 0.09, BRASS, -0.28, 0.74, -0.05, {}, 'smooth', 6);
+      b.cyl(0.04, 0.03, 0.09, BRASS, 0.28, 0.74, -0.05, {}, 'smooth', 6);
+    },
+    light: { y: 0.3, z: 0.2, color: '#ff9042', power: 1.5 },
+  },
 };
 
 export const FURNI_CATS = [
@@ -712,6 +817,10 @@ export const WALLPAPERS = [
   { name: 'Stone', a: '#a4a7b0', b: '#8f939c', brick: 1, cost: { coins: 120, stone: 8 } },
   { name: 'Royal Plum', a: '#7a5a8a', b: '#6a4a7a', stripes: 1, cost: { coins: 260, crystal: 2 } },
   { name: 'Midnight Stars', a: '#2f3a68', b: '#26305a', stars: 1, cost: { coins: 320, crystal: 3 } },
+  { name: 'Terracotta Plaster', a: '#d88e6c', b: '#c47a58', cost: { coins: 110, brick: 2 } },
+  { name: 'Warm Cedar', a: '#9e6844', b: '#8a5838', planks: 1, cost: { coins: 100, plank: 4 } },
+  { name: 'Coastal Stripes', a: '#d2e6f4', b: '#94bfd8', stripes: 1, cost: { coins: 120 } },
+  { name: 'Honeycomb Gold', a: '#f0d898', b: '#e2c278', cost: { coins: 180 } },
 ];
 export const FLOORS = [
   { name: 'Oak Boards', a: '#b07e52', b: '#9f6f46', cost: null },
@@ -721,6 +830,10 @@ export const FLOORS = [
   { name: 'Terracotta', a: '#c8704a', b: '#b8603e', tiles: 1, cost: { coins: 120, brick: 4 } },
   { name: 'Mint Tiles', a: '#a8dcc4', b: '#94ccb2', tiles: 1, cost: { coins: 120, stone: 4, glass: 1 } },
   { name: 'Marble', a: '#eef0f4', b: '#d8dce4', tiles: 1, cost: { coins: 300, stone: 10, crystal: 2 } },
+  { name: 'Slate Stone', a: '#6a707e', b: '#5a606e', tiles: 1, cost: { coins: 150, stone: 8 } },
+  { name: 'Warm Sandstone', a: '#e2c48c', b: '#d2b278', tiles: 1, cost: { coins: 130, sand: 6 } },
+  { name: 'Jade Tile', a: '#78b89a', b: '#64a286', tiles: 1, cost: { coins: 200, glass: 2 } },
+  { name: 'Honey Oak', a: '#c89658', b: '#b68448', cost: { coins: 110, plank: 4 } },
 ];
 
 // Soft furnishings colours, picked per home so neighbours' houses look different.
@@ -777,6 +890,14 @@ const ROOM = {
   vila: [[10, 7], [11, 8], [12, 8]],
   apartemen: [[9, 6], [10, 7], [11, 7]],
   balai: [[9, 7], [10, 7], [11, 8]],
+  // v1.4 enterable homes & inn
+  pondok: [[6, 5], [7, 6], [8, 6]],
+  townhouse: [[7, 6], [8, 6], [9, 7]],
+  rowhouse: [[10, 6], [11, 7], [12, 7]],
+  boathouse: [[7, 6], [8, 6], [9, 7]],
+  courtyard: [[10, 7], [11, 8], [12, 8]],
+  manor: [[11, 8], [12, 8], [13, 9]],
+  inn: [[10, 7], [11, 8], [12, 8]],
 };
 export const ENTERABLE = new Set(Object.keys(ROOM));
 export function roomSize(rec) {

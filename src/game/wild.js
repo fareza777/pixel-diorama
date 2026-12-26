@@ -11,7 +11,7 @@ import { findPath } from './path.js';
 
 const MAX = 4;
 const SIZE = 1.8; // animals are drawn bigger than life so they read clearly on a phone
-const FOOD_TYPES = ['ladang', 'kebun', 'peternakan', 'nelayan', 'lumbung', 'roti'];
+const FOOD_TYPES = ['ladang', 'kebun', 'peternakan', 'nelayan', 'lumbung', 'roti', 'berryfarm', 'apiary', 'herbgarden', 'dairy', 'greenhouse'];
 const KINDS = {
   wolf: { hp: 3, speed: 1.25, reward: { coins: 25, xp: 20 } },
   boar: { hp: 5, speed: 0.95, reward: { coins: 35, xp: 24 } },

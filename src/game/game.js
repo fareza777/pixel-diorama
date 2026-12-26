@@ -20,7 +20,7 @@ const OFFLINE_CAP_S = 8 * 3600;
 const OFFLINE_EFF = 0.4;
 const WALKABLE_BUILDINGS = new Set(WALKABLE_TYPES);
 // buildings that turn raw goods into crafted ones (count for the Industrialist achievement)
-const CHAIN_TYPES = new Set(['penggergajian', 'tungku', 'kaca']);
+const CHAIN_TYPES = new Set(['penggergajian', 'tungku', 'kaca', 'carpenter', 'foundry']);
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NO_FX = Object.freeze({});
@@ -453,7 +453,7 @@ export class Game {
           gained[nd.res] = (gained[nd.res] || 0) + 2;
         }
         delete I.nodes[k];
-        if (ROADS.has(I.t[k]) && this.biome !== 'kota') I.t[k] = this.defaultGround();
+        if (ROADS.has(I.t[k]) && this.biome !== 'kota' && !def.keepRoad) I.t[k] = this.defaultGround();
       }
     const rec = { id: I.nextId++, type, i, j, rot: def.needWater ? this.waterRot(i, j, I, def.size) : rot, level: 1, paint: 0, built: 0, progress: 0 };
     I.buildings.push(rec);
@@ -505,10 +505,14 @@ export class Game {
     return { ok: true };
   }
 
-  repaint(rec) {
+  repaint(rec, paintIndex = null) {
     const avail = PAINTS.map((p, i) => i).filter((i) => !PAINTS[i].unlock || this.s.ach[PAINTS[i].unlock]);
-    const cur = avail.indexOf(rec.paint || 0);
-    rec.paint = avail[(cur + 1) % avail.length];
+    if (paintIndex !== null && avail.includes(paintIndex)) {
+      rec.paint = paintIndex;
+    } else {
+      const cur = avail.indexOf(rec.paint || 0);
+      rec.paint = avail[(cur + 1) % avail.length];
+    }
     this.emit('building:update', rec);
     return PAINTS[rec.paint];
   }
@@ -536,18 +540,24 @@ export class Game {
     return { ok: true, refund };
   }
 
-  // roads: 2 stone per tile, removing gives nothing back
-  paintRoad(i, j, on) {
+  // roads: 1 stone per new tile; switching style on an existing road tile is free
+  paintRoad(i, j, on, roadType = null) {
     const I = this.I;
     if (!inside(i, j)) return false;
     const k = idx(i, j);
-    if (I.t[k] === 'w' || this.occ[k]) return false;
-    const road = this.biome === 'kota' ? 'a' : 'p';
+    if (I.t[k] === 'w') return false;
+    if (this.occ[k]) {
+      const b = this.buildingById(this.occ[k]);
+      if (!b || !BUILDINGS[b.type]?.keepRoad) return false;
+    }
+    const road = roadType && ROADS.has(roadType) ? roadType : (this.biome === 'kota' ? 'a' : 'p');
     if (on) {
-      if (ROADS.has(I.t[k])) return false;
-      if (!this.pay({ stone: 1 })) {
-        this.emit('toast', { text: 'Each road tile costs 1 stone', kind: 'warn' });
-        return false;
+      if (I.t[k] === road) return false;
+      if (!ROADS.has(I.t[k])) {
+        if (!this.pay({ stone: 1 })) {
+          this.emit('toast', { text: 'Each road tile costs 1 stone', kind: 'warn' });
+          return false;
+        }
       }
       I.t[k] = road;
       if (I.nodes[k]) {
@@ -982,10 +992,13 @@ export class Game {
         const tm = fx.type?.[b.type] ?? 1;
         for (const [r, rate] of Object.entries(def.produce)) {
           const rk = r === 'coins' ? 'coin' : r;
-          const base = rate * k * (r === 'xp' ? 1 : this.baseMult(rk));
+          let bm = r === 'xp' ? 1 : this.baseMult(rk);
+          // greenhouses are warm glass conservatories: winter does not slow their food harvest
+          if (def.winterProof && r === 'food' && (this.seasonDef().prod.food || 1) < 1) bm /= this.seasonDef().prod.food;
+          const base = rate * k * bm;
           let em = ev ? this.eventMult(rk) * tm : 1;
-          // a water tower keeps its fields green through a dry spell
-          if (ev?.id === 'drought' && r === 'food' && this.inRangeOf(b, 'menara_air')) em = Math.max(em, 1);
+          // a water tower or spring aqueduct keeps its fields green through a dry spell
+          if (ev?.id === 'drought' && r === 'food' && (this.inRangeOf(b, 'menara_air') || this.inRangeOf(b, 'stone_aqueduct'))) em = Math.max(em, 1);
           b.acc[r] = (b.acc[r] || 0) + base * em;
           // what the event added, for the summary when it ends
           if (em > 1) ev.gain[r] = (ev.gain[r] || 0) + base * (em - 1);
@@ -1785,6 +1798,8 @@ export class Game {
       case 'orders': return [(S.orders || 0) - (base.orders || 0), g.n];
       case 'fires': return [(S.fires || 0) - (base.fires || 0), g.n];
       case 'stars': return [Math.max(0, ...Object.values(this.s.islands).map((I) => I.starBest || 0)), g.n];
+      case 'deco': return [Object.values(this.s.islands).reduce((a, I) => a + I.buildings.filter((b) => BUILDINGS[b.type]?.cat === 'deco' && b.built).length, 0), g.n];
+      case 'variety': return [Math.max(0, ...Object.values(this.s.islands).map((I) => new Set(I.buildings.filter((b) => b.built && !b.ruin).map((b) => b.type)).size)), g.n];
       default: return [0, 1];
     }
   }
@@ -1821,6 +1836,8 @@ export class Game {
       case 'level': return this.s.player.level;
       case 'streak': return this.s.daily.streak;
       case 'maxstars': return Math.max(0, ...Object.values(this.s.islands).map((I) => I.starBest || 0));
+      case 'decos': return Object.values(this.s.islands).reduce((a, I) => a + I.buildings.filter((b) => BUILDINGS[b.type]?.cat === 'deco' && b.built).length, 0);
+      case 'variety': return Math.max(0, ...Object.values(this.s.islands).map((I) => new Set(I.buildings.filter((b) => b.built && !b.ruin).map((b) => b.type)).size));
       default: return this.s.stats[stat] || 0;
     }
   }

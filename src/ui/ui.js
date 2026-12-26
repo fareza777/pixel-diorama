@@ -7,7 +7,7 @@ import { thumb, thumbFurni } from './thumbs.js';
 import { FURNITURE, FURNI_CATS, WALLPAPERS, FLOORS, ENTERABLE, comfortStars, homeStats } from '../game/furniture.js';
 import {
   RES, RES_KEYS, BIOMES, BIOME_KEYS, BUILDINGS, BUILD_CATS, MAX_LEVEL, upgradeCost, RECIPES, TOOL_TIERS, NODES,
-  QUESTS, ACHIEVEMENTS, TALK, PAINTS, xpForLevel, TIPS, EVENTS,
+  QUESTS, ACHIEVEMENTS, TALK, PAINTS, ROAD_STYLES, DECO_FILTERS, WALKABLE_TYPES, STYLE, xpForLevel, TIPS, EVENTS,
 } from '../game/data.js';
 import { TIERS } from '../game/perf.js';
 import { N, idx, tileCenter } from '../game/island.js';
@@ -182,15 +182,18 @@ export class UI {
       case 'craft': this.openCraft(); break;
       case 'market': this.openMarket(); break;
       case 'buildcat': this.openBuild(arg); break;
+      case 'decofilter': this._decoFilter = arg; this.openBuild('deco'); break;
       case 'pick-build': this.startPlace(arg); break;
       case 'place-rot': this.placeRot = (this.placeRot + 1) % 4; this.updateGhost(); break;
       case 'place-ok': this.confirmPlace(); break;
       case 'place-cancel': this.exitMode(); break;
+      case 'road-style': this.roadStyle = arg; this.roadErase = false; this.renderPlacebar(); break;
       case 'road-on': this.roadErase = false; this.renderPlacebar(); break;
       case 'road-off': this.roadErase = true; this.renderPlacebar(); break;
       case 'road-done': this.exitMode(); break;
       case 'b-upgrade': this.doUpgrade(); break;
       case 'b-paint': this.doPaint(); break;
+      case 'b-paint-pick': this.doPaint(+arg); break;
       case 'b-rotate': this.doRotate(); break;
       case 'b-demolish': this.doDemolish(); break;
       case 'b-craft': this.openCraft(); break;
@@ -485,14 +488,36 @@ export class UI {
 
   // ---------------------------------------------------------------- build menu & placement
 
+  _buildTag(id, d) {
+    const bits = [];
+    if (d.housing) bits.push(`${d.housing} beds`);
+    if (d.produce) {
+      const keys = Object.keys(d.produce).slice(0, 2).map((k) => (k === 'coins' ? 'Coins' : k === 'xp' ? 'XP' : RES[k]?.name || k));
+      bits.push(keys.join(' + '));
+    }
+    if (d.storage) bits.push(`+${d.storage} cap`);
+    if (d.boost) bits.push(`+${Math.round(d.boost.amount * 100)}% boost`);
+    if (!bits.length && d.happy) bits.push(`+${d.happy.amount} Happy`);
+    if (d.keepRoad) bits.push('Fits road');
+    else if (d.size > 1 && bits.length < 2) bits.push(`${d.size}×${d.size}`);
+    return bits.slice(0, 2).join(' · ');
+  }
+
   openBuild(cat = this._buildCat || 'home') {
     this._buildCat = cat;
     const g = this.game, biome = g.biome;
-    const tabs = BUILD_CATS.map((c) => `<button class="tab ${c.id === cat ? 'on' : ''}" data-act="buildcat" data-arg="${c.id}">${esc(c.name)}</button>`).join('');
-    // buildings of other islands are listed last as a preview of what those islands offer
     const here = (id) => g.biomeAllows(id);
+    const tabs = BUILD_CATS.map((c) => {
+      const n = Object.entries(BUILDINGS).filter(([id, d]) => d.cat === c.id && !d.fixed && here(id)).length;
+      return `<button class="tab ${c.id === cat ? 'on' : ''}" data-act="buildcat" data-arg="${c.id}">${esc(c.name)} <small class="tcnt">${n}</small></button>`;
+    }).join('');
+    const dFilter = cat === 'deco' ? (this._decoFilter || 'all') : 'all';
+    const subbar = cat === 'deco'
+      ? `<div class="subtabs">${DECO_FILTERS.map((f) => `<button class="pill ${f.id === dFilter ? 'on' : ''}" data-act="decofilter" data-arg="${f.id}">${esc(f.name)}</button>`).join('')}</div>`
+      : '';
+    // buildings of other islands are listed last as a preview of what those islands offer
     const cards = Object.entries(BUILDINGS)
-      .filter(([, d]) => d.cat === cat && !d.fixed)
+      .filter(([, d]) => d.cat === cat && !d.fixed && (dFilter === 'all' || d.dcat === dFilter))
       .sort((a, b) => (here(a[0]) ? 0 : 1) - (here(b[0]) ? 0 : 1) || a[1].unlock - b[1].unlock)
       .map(([id, d]) => {
         if (!here(id)) {
@@ -509,13 +534,15 @@ export class UI {
           const im = document.querySelector(`img[data-thumb="${biome}:${id}"]`);
           if (im && url) im.src = url;
         });
+        const tag = this._buildTag(id, d);
         return `<button class="card ${locked ? 'locked' : ''} ${limited ? 'done' : ''}" data-act="pick-build" data-arg="${id}" ${locked || limited ? 'disabled' : ''}>
           <div class="thumb"><img data-thumb="${biome}:${id}" src="${src || iconURL('build')}" alt=""></div>
           <b>${esc(d.name)}</b>
+          ${tag ? `<div class="btag">${esc(tag)}</div>` : ''}
           ${locked ? `<div class="lockline">${icon('lock')} Level ${d.unlock}</div>` : limited ? `<div class="lockline">Already built</div>` : `<div class="costs">${this.costHTML(d.cost)}</div>`}
         </button>`;
       }).join('');
-    this.openSheet(`${icon('build')} Build · ${esc(BIOMES[biome].short)}`, `<div class="tabs">${tabs}</div><div class="cards">${cards || '<p class="muted">No buildings in this category for this island yet.</p>'}</div>`, { kind: 'build', wide: true });
+    this.openSheet(`${icon('build')} Build · ${esc(BIOMES[biome].short)}`, `<div class="tabs">${tabs}</div>${subbar}<div class="cards">${cards || '<p class="muted">No buildings in this category for this island yet.</p>'}</div>`, { kind: 'build', wide: true });
   }
 
   startPlace(type) {
@@ -550,9 +577,11 @@ export class UI {
         <button class="ibtn" data-act="place-rot">${icon('rotr')}</button>
         <button class="ibtn ok ${chk.ok ? '' : 'off'}" data-act="place-ok">${icon('check')}</button>`;
     } else if (this.mode === 'road') {
-      bar.innerHTML = `<div class="pb-info"><b>${this.roadErase ? 'Remove Road' : 'Build Road'}</b><div class="muted">${this.roadErase ? 'Tap or drag to remove' : 'Tap or drag · 1 stone per tile'}</div></div>
-        <button class="ibtn ${!this.roadErase ? 'on' : ''}" data-act="road-on">${icon('road')}</button>
-        <button class="ibtn ${this.roadErase ? 'on' : ''}" data-act="road-off">${icon('trash')}</button>
+      const style = this.roadStyle || (this.game.biome === 'kota' ? 'a' : 'p');
+      const curName = ROAD_STYLES.find((r) => r.id === style)?.name || 'Road';
+      const styles = ROAD_STYLES.map((r) => `<button class="rchip ${!this.roadErase && style === r.id ? 'on' : ''}" data-act="road-style" data-arg="${r.id}"><i style="background:${r.col};border-color:${r.border}"></i><span>${esc(r.name)}</span></button>`).join('');
+      bar.innerHTML = `<div class="pb-info"><b>${this.roadErase ? 'Remove Road' : `${esc(curName)} Road`}</b><div class="muted">${this.roadErase ? 'Tap or drag to remove' : '1 stone new · free restyle'}</div><div class="rstyles">${styles}</div></div>
+        <button class="ibtn ${this.roadErase ? 'on' : ''}" data-act="road-off" title="Erase road">${icon('trash')}</button>
         <button class="ibtn ok" data-act="road-done">${icon('check')}</button>`;
     } else if (this.mode === 'interior' || this.mode === 'furnish') {
       bar.innerHTML = this.interiorBarHTML();
@@ -586,10 +615,11 @@ export class UI {
     this.closeSheet();
     this.mode = 'road';
     this.roadErase = false;
+    this.roadStyle ||= this.game.biome === 'kota' ? 'a' : 'p';
     this.app.cam.mode = 'paint';
     document.body.classList.add('placing');
     this.renderPlacebar();
-    this.showHint('Drag one finger to draw roads. Use two fingers to move the camera.', 'road');
+    this.showHint('Pick Dirt, Cobble, Brick or Asphalt, then drag to draw roads. Restyling existing roads is free!', 'road');
   }
 
   exitMode() {
@@ -866,7 +896,7 @@ export class UI {
     }
     if (this.mode === 'road') {
       const t = w.pickTile(x, y);
-      if (t && g.paintRoad(t[0], t[1], !this.roadErase)) this.sfx('pop');
+      if (t && g.paintRoad(t[0], t[1], !this.roadErase, this.roadStyle)) this.sfx('pop');
       return;
     }
     const hit = w.pick(x, y);
@@ -938,7 +968,7 @@ export class UI {
     if (phase === 'start') this._painted = new Set();
     if (this._painted?.has(key)) return;
     this._painted?.add(key);
-    if (this.game.paintRoad(t[0], t[1], !this.roadErase)) this.sfx('pop');
+    if (this.game.paintRoad(t[0], t[1], !this.roadErase, this.roadStyle)) this.sfx('pop');
   }
 
   // ---------------------------------------------------------------- building panel
@@ -979,7 +1009,9 @@ export class UI {
       }
       if (d.storage) lines.push(`<div class="stat">${icon('storage')} Storage +${d.storage + (d.storagePerLevel || 0) * (lvl - 1)}</div>`);
       if (d.happy) lines.push(`<div class="stat">${icon('happy')} Happiness +${d.happy.amount} (radius ${d.happy.radius})</div>`);
-      if (d.boost) lines.push(`<div class="stat">${icon('up')} Nearby farms +${Math.round(d.boost.amount * 100)}%</div>`);
+      if (d.boost) lines.push(`<div class="stat">${icon('up')} Nearby farms & gardens +${Math.round(d.boost.amount * 100)}% (radius ${d.boost.radius})</div>`);
+      if (d.winterProof) lines.push(`<div class="stat">${icon('sun')} Full harvest in Winter</div>`);
+      if (d.keepRoad) lines.push(`<div class="stat">${icon('road')} Walkable — fits right over roads</div>`);
       const canUp = !d.fixed && !d.small && lvl < MAX_LEVEL && rec.built && !rec.ruin;
       const upCost = canUp ? upgradeCost(d, lvl) : null;
       const extra = this._buildingExtras(rec);
@@ -989,12 +1021,19 @@ export class UI {
       if (canUp) btns.push(`<button class="btn primary" data-act="b-upgrade">${icon('up')} Upgrade <span class="costs">${this.costHTML(upCost)}</span></button>`);
       if (rec.type === 'bengkel') btns.push(`<button class="btn" data-act="b-craft">${icon('craft')} Craft</button>`);
       if (rec.type === 'pasar') btns.push(`<button class="btn" data-act="b-market">${icon('market')} Trade</button>`);
+      let paintRow = '';
       if (!d.fixed) {
-        btns.push(`<button class="btn" data-act="b-paint">${icon('paint')} Paint: ${esc(PAINTS[rec.paint || 0].name)}</button>`);
+        const st = STYLE[g.biome] || STYLE.desa;
+        const swatches = PAINTS.map((p, i) => {
+          if (p.unlock && !g.s.ach[p.unlock]) return '';
+          const wCol = p.wall || st.wall, rCol = p.roof || st.roof;
+          return `<button class="pswatch ${(rec.paint || 0) === i ? 'on' : ''}" data-act="b-paint-pick" data-arg="${i}" title="${esc(p.name)}"><i style="background:linear-gradient(135deg, ${rCol} 0 48%, ${wCol} 52% 100%)"></i></button>`;
+        }).join('');
+        paintRow = `<div class="prow"><span class="plbl">${icon('paint')} <b>${esc(PAINTS[rec.paint || 0].name)}</b></span><div class="psw">${swatches}</div></div>`;
         if (!d.needWater) btns.push(`<button class="btn" data-act="b-rotate">${icon('rotr')} Rotate</button>`);
         btns.push(`<button class="btn danger" data-act="b-demolish">${icon('trash')} Demolish</button>`);
       }
-      return `<p class="desc">${esc(d.desc)}</p><div class="stars">${stars}</div>${lines.join('')}<div class="btns">${btns.join('')}</div>`;
+      return `<p class="desc">${esc(d.desc)}</p><div class="stars">${stars}</div>${lines.join('')}${paintRow}<div class="btns">${btns.join('')}</div>`;
     };
     const d = BUILDINGS[rec.type];
     this.openSheet(`${esc(d.name)}`, render(), {
@@ -1021,8 +1060,8 @@ export class UI {
     buzz('medium');
     this.toast(`${BUILDINGS[this._bRec.type].name} reached level ${this._bRec.level}!`, { icon: 'up' });
   }
-  doPaint() {
-    const p = this.game.repaint(this._bRec);
+  doPaint(idx = null) {
+    const p = this.game.repaint(this._bRec, idx);
     this.sfx('pop');
     this.toast(`Paint: ${p.name}`, { icon: 'paint', ms: 1200 });
   }

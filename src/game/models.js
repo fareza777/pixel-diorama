@@ -1482,12 +1482,1159 @@ function windbreak(b, c) {
   }
 }
 
+// ---------------------------------------------------------------- v1.4 Grand Architect buildings & decorations
+
+// ---- Homes (+6)
+
+function pondok(b, c, level) {
+  // quaint garden cottage with stone base, stepped garden pavers, flower window box & porch lantern
+  b.box(0.88, 0.035, 0.88, '#6eb156', 0, 0, 0, {}, 'leaf');
+  for (let k = 0; k < 3; k++) b.box(0.14, 0.02, 0.1, c.stone, 0.12 + (k % 2 ? 0.03 : -0.02), 0.036, 0.25 + k * 0.11, {}, 'rough');
+  const h = 0.36 + (level - 1) * 0.18;
+  b.box(0.68, 0.08, 0.56, c.stone, 0, 0.035, -0.08, {}, 'rough');
+  b.box(0.64, h, 0.52, c.wall, 0, 0.115, -0.08);
+  const top = 0.115 + h;
+  b.gable(0.64, 0.52, top, c.wall, c.roof, { pitch: 0.72, over: 0.1, z: -0.08 });
+  door(b, 0.14, 0.19, 0, c.trim, 0.28, 0.15);
+  windowPane(b, -0.15, 0.24, 0.19, 0, c.trim, 0.13);
+  windowPane(b, 0.33, 0.24, -0.08, Math.PI / 2, c.trim, 0.12);
+  // flower window box
+  b.box(0.22, 0.05, 0.07, WOOD_D, -0.15, 0.15, 0.23);
+  for (let k = 0; k < 3; k++) b.ball(0.035, ['#ff8fb1', '#ffd23d', '#ffffff'][k], -0.21 + k * 0.06, 0.22, 0.23, {}, 'leaf', 0);
+  if (level >= 2) {
+    windowPane(b, -0.15, 0.45, 0.19, 0, c.trim, 0.11);
+    b.box(0.26, 0.03, 0.14, c.roof, 0.14, 0.38, 0.25, { rx: 0.28 }, 'rough');
+  }
+  if (level >= 3) {
+    b.ball(0.11, LEAF, -0.35, 0.14, 0.3, {}, 'leaf', 1);
+    b.ball(0.09, LEAF2, 0.36, 0.12, 0.32, {}, 'leaf', 1);
+  }
+  b.box(0.1, 0.28, 0.1, c.stone, -0.2, top + 0.06, -0.18, {}, 'rough');
+  b.smoke.push(new THREE.Vector3(-0.2, top + 0.38, -0.18));
+  b.glowBox(0.045, 0.06, 0.045, '#ffc36b', 5, 0.26, 0.3, 0.22);
+  b.light(0.16, 0.32, 0.38, '#ffd28a', 1.8);
+}
+
+function townhouse(b, c, level) {
+  // tall narrow two-story European townhouse with stepped gable, shutters & wrought-iron balcony
+  const w = 0.66, d = 0.62, h = 0.78 + (level - 1) * 0.26;
+  b.box(0.86, 0.04, 0.86, c.stone, 0, 0, 0, {}, 'rough');
+  b.box(w, 0.28, d, shade(c.stone, 1.05), 0, 0.04, -0.04, {}, 'rough');
+  b.box(w, h - 0.28, d, c.wall, 0, 0.32, -0.04);
+  b.box(w + 0.04, 0.035, d + 0.04, c.trim, 0, 0.31, -0.04);
+  const top = 0.04 + h;
+  b.gable(d, w, top, c.wall, c.roof, { pitch: 0.85, over: 0.06, z: -0.04, ry: Math.PI / 2 });
+  // stepped front parapet along the gable edge
+  for (let s = 0; s < 3; s++) b.box(w - s * 0.18, 0.08, 0.04, c.trim, 0, top + s * 0.09, d / 2 - 0.02);
+  door(b, -0.16, d / 2 - 0.025, 0, c.trim, 0.28, 0.16);
+  windowPane(b, 0.14, 0.14, d / 2 - 0.025, 0, c.trim, 0.13);
+  for (const x of [-0.16, 0.16]) {
+    windowPane(b, x, 0.48, d / 2 - 0.025, 0, c.trim, 0.13);
+    // shutters flanking the upper windows
+    for (const sx of [-1, 1]) b.box(0.035, 0.16, 0.015, c.roof, x + sx * 0.1, 0.47, d / 2 - 0.015);
+  }
+  // balcony
+  b.box(0.56, 0.03, 0.14, DARK, 0, 0.4, d / 2 + 0.05);
+  b.box(0.56, 0.09, 0.02, DARK, 0, 0.43, d / 2 + 0.11);
+  if (level >= 2) {
+    windowPane(b, -0.16, 0.76, d / 2 - 0.025, 0, c.trim, 0.12);
+    windowPane(b, 0.16, 0.76, d / 2 - 0.025, 0, c.trim, 0.12);
+  }
+  if (level >= 3) windowPane(b, 0, top + 0.08, d / 2 - 0.01, 0, c.trim, 0.1);
+  b.box(0.1, 0.24, 0.1, c.stone, 0.2, top + 0.1, -0.2, {}, 'rough');
+  b.smoke.push(new THREE.Vector3(0.2, top + 0.38, -0.2));
+  b.light(0, 0.42, 0.45, '#ffd08a', 2.0);
+}
+
+function rowhouse(b, c, level) {
+  // 2x2 terrace row of three charming joined cottages with varied tones and front sidewalk
+  b.box(1.9, 0.04, 1.9, c.stone, 0, 0, 0, {}, 'rough');
+  b.box(1.86, 0.02, 0.46, shade(c.stone, 1.15), 0, 0.04, 0.66, {}, 'rough');
+  const tints = [
+    { w: c.wall, r: c.roof, dh: 0 },
+    { w: shade(c.wall, 0.93), r: shade(c.roof, 1.12), dh: 0.08 },
+    { w: shade(c.wall, 1.05), r: shade(c.roof, 0.88), dh: 0.02 },
+  ];
+  for (let k = 0; k < 3; k++) {
+    const x = -0.58 + k * 0.58;
+    const t = tints[k];
+    const h = 0.5 + (level - 1) * 0.2 + t.dh;
+    b.box(0.56, h, 0.82, t.w, x, 0.04, -0.16);
+    b.box(0.57, 0.03, 0.84, c.trim, x, 0.04 + 0.34, -0.16);
+    const top = 0.04 + h;
+    b.gable(0.56, 0.82, top, t.w, t.r, { pitch: 0.62, over: 0.05, x, z: -0.16 });
+    door(b, x + 0.12, 0.26, 0, c.trim, 0.28, 0.14);
+    b.box(0.2, 0.035, 0.12, shade(c.stone, 1.1), x + 0.12, 0.04, 0.32, {}, 'rough');
+    windowPane(b, x - 0.12, 0.19, 0.26, 0, c.trim, 0.12);
+    windowPane(b, x - 0.12, 0.43, 0.26, 0, c.trim, 0.11);
+    windowPane(b, x + 0.12, 0.43, 0.26, 0, c.trim, 0.11);
+    if (level >= 2) windowPane(b, x, top - 0.1, 0.26, 0, c.trim, 0.1);
+    b.box(0.08, 0.22, 0.08, c.stone, x - 0.16, top + 0.1, -0.34, {}, 'rough');
+    if (k === 1) b.smoke.push(new THREE.Vector3(x - 0.16, top + 0.35, -0.34));
+  }
+  // front flower planters & warm streetlamp
+  for (const x of [-0.82, -0.24, 0.34, 0.82]) {
+    b.box(0.14, 0.08, 0.14, WOOD_D, x, 0.06, 0.56);
+    b.ball(0.065, LEAF, x, 0.16, 0.56, {}, 'leaf', 0);
+  }
+  b.cyl(0.02, 0.03, 0.58, DARK, 0.78, 0.06, 0.78);
+  b.glowBox(0.08, 0.09, 0.08, '#ffc36b', 6, 0.78, 0.64, 0.78);
+  b.light(0.78, 0.7, 0.78, '#ffd08a', 2.0);
+  b.light(-0.4, 0.36, 0.55, '#ffd08a', 1.6);
+}
+
+function boathouse(b, c, level) {
+  // waterfront home: cottage on land half, wooden deck & pier extending over water (+z), moored rowboat
+  b.box(0.86, 0.04, 0.52, c.stone, 0, 0, -0.2, {}, 'rough');
+  const h = 0.38 + (level - 1) * 0.18;
+  b.box(0.72, h, 0.46, c.wall, 0, 0.04, -0.2, {});
+  const top = 0.04 + h;
+  b.gable(0.72, 0.46, top, c.wall, c.roof, { pitch: 0.66, over: 0.08, z: -0.2 });
+  door(b, -0.14, 0.04, 0, c.trim, 0.27, 0.15);
+  windowPane(b, 0.16, 0.2, 0.04, 0, c.trim, 0.13);
+  windowPane(b, 0.37, 0.2, -0.2, Math.PI / 2, c.trim, 0.12);
+  // pier extending toward +z (water)
+  b.box(0.82, 0.045, 0.38, WOOD, 0, 0.03, 0.22);
+  b.box(0.36, 0.045, 0.74, WOOD, -0.18, 0.03, 0.72);
+  for (const [x, z] of [[-0.34, 0.4], [0.34, 0.4], [-0.34, 0.96], [-0.02, 0.96]]) b.cyl(0.03, 0.035, 0.55, WOOD_D, x, -0.48, z);
+  // moored wooden rowboat floating in the water beside pier (tile ground is +0.25 above water y=0)
+  const boat = new THREE.Group();
+  boat.add(partMesh(new THREE.BoxGeometry(0.24, 0.07, 0.46), '#8a5a38'));
+  boat.add(partMesh(new THREE.BoxGeometry(0.18, 0.04, 0.38).translate(0, 0.03, 0), '#c9a06c'));
+  boat.add(partMesh(new THREE.BoxGeometry(0.22, 0.02, 0.08).translate(0, 0.055, 0), '#6b4a33'));
+  boat.position.set(0.24, -0.22, 0.86);
+  boat.rotation.y = 0.22;
+  boat.userData.bob = 1;
+  b.part(boat);
+  // pier lantern post
+  b.cyl(0.02, 0.025, 0.46, WOOD_D, -0.32, 0.075, 0.98);
+  b.glowBox(0.07, 0.08, 0.07, '#ffc36b', 6, -0.32, 0.54, 0.98);
+  b.light(-0.28, 0.58, 0.98, '#ffd28a', 2.0);
+  b.light(0.1, 0.35, 0.25, '#ffd28a', 1.4);
+}
+
+function courtyard(b, c, level) {
+  // 2x2 U-shaped traditional courtyard house enclosing a serene garden tree & lantern
+  b.box(1.88, 0.05, 1.88, c.stone, 0, 0, 0, {}, 'rough');
+  const h = 0.42 + (level - 1) * 0.14;
+  // rear main wing
+  b.box(1.66, h, 0.54, c.wall, 0, 0.05, -0.58);
+  b.gable(1.66, 0.54, 0.05 + h, c.wall, c.roof, { pitch: 0.58, over: 0.08, z: -0.58 });
+  // left & right wings
+  for (const sx of [-1, 1]) {
+    b.box(0.46, h * 0.88, 0.96, c.wall, sx * 0.6, 0.05, 0.1);
+    b.gable(0.96, 0.46, 0.05 + h * 0.88, c.wall, c.roof, { pitch: 0.6, over: 0.07, x: sx * 0.6, z: 0.1, ry: Math.PI / 2 });
+    windowPane(b, sx * 0.36, 0.24, 0.1, sx > 0 ? -Math.PI / 2 : Math.PI / 2, c.trim, 0.13);
+  }
+  // front courtyard wall with open gateway
+  for (const sx of [-1, 1]) {
+    b.box(0.56, 0.28, 0.08, c.wall, sx * 0.52, 0.05, 0.78);
+    b.box(0.6, 0.045, 0.12, c.roof, sx * 0.52, 0.33, 0.78, {}, 'rough');
+  }
+  // front gate canopy
+  b.box(0.56, 0.05, 0.18, c.roof, 0, 0.42, 0.78, {}, 'rough');
+  for (const sx of [-1, 1]) b.box(0.05, 0.37, 0.08, c.trim, sx * 0.23, 0.05, 0.78);
+  // verandah windows & central tree
+  door(b, 0, -0.3, 0, c.trim, 0.3, 0.18);
+  for (const sx of [-1, 1]) windowPane(b, sx * 0.42, 0.26, -0.3, 0, c.trim, 0.14);
+  b.box(0.54, 0.04, 0.54, '#6eb156', 0, 0.055, 0.14, {}, 'leaf');
+  b.cyl(0.04, 0.06, 0.36, '#6a4630', 0, 0.09, 0.14, {}, 'rough', 6);
+  b.ball(0.2, '#f49ec0', 0, 0.52, 0.14, {}, 'smooth', 1);
+  b.ball(0.14, '#ffd2e4', 0.12, 0.46, 0.2, {}, 'smooth', 1);
+  b.ball(0.14, '#f08ab4', -0.11, 0.48, 0.08, {}, 'smooth', 1);
+  b.glowBox(0.06, 0.07, 0.06, '#ffc36b', 5, 0.22, 0.22, 0.36);
+  b.light(0, 0.4, 0.25, '#ffd08a', 2.2);
+  b.light(0, 0.45, 0.85, '#ffc36b', 1.6);
+}
+
+function manor(b, c, level) {
+  // 2x2 stately grand manor with twin chimneys, classical pillared portico, dormers & hedge border
+  b.box(1.9, 0.04, 1.9, '#64a650', 0, 0, 0, {}, 'leaf');
+  // manicured front hedge border with open entry
+  for (const sx of [-1, 1]) {
+    b.box(0.58, 0.14, 0.12, LEAF2, sx * 0.62, 0.04, 0.86, {}, 'leaf');
+    b.box(0.12, 0.14, 1.72, LEAF2, sx * 0.88, 0.04, 0, {}, 'leaf');
+  }
+  // stone foundation & entry steps
+  b.box(1.56, 0.12, 1.06, c.stone, 0, 0.04, -0.14, {}, 'rough');
+  for (let k = 0; k < 2; k++) b.box(0.64 - k * 0.06, 0.05, 0.28 - k * 0.08, shade(c.stone, 1.12), 0, 0.04 + k * 0.05, 0.52 - k * 0.04, {}, 'rough');
+  const h = 0.66 + (level - 1) * 0.16;
+  // central hall + two wings
+  b.box(0.84, h + 0.12, 0.96, c.wall, 0, 0.16, -0.14);
+  for (const sx of [-1, 1]) {
+    b.box(0.4, h, 0.8, shade(c.wall, 0.96), sx * 0.56, 0.16, -0.18);
+    b.gable(0.4, 0.8, 0.16 + h, shade(c.wall, 0.96), c.roof, { pitch: 0.64, over: 0.06, x: sx * 0.56, z: -0.18 });
+    windowPane(b, sx * 0.56, 0.34, 0.23, 0, c.trim, 0.13);
+    windowPane(b, sx * 0.56, 0.6, 0.23, 0, c.trim, 0.13);
+  }
+  const top = 0.16 + h + 0.12;
+  b.gable(0.84, 0.96, top, c.wall, c.roof, { pitch: 0.58, over: 0.08, z: -0.14 });
+  // classical portico
+  for (let k = 0; k < 4; k++) b.cyl(0.032, 0.036, 0.44, '#f4efe6', -0.24 + k * 0.16, 0.16, 0.46, {}, 'smooth', 8);
+  b.box(0.62, 0.05, 0.18, '#f4efe6', 0, 0.6, 0.44);
+  b.prism(0.64, 0.2, 0.12, '#f4efe6', 0, 0.65, 0.44);
+  door(b, 0, 0.35, 0, c.trim, 0.34, 0.2);
+  for (const sx of [-1, 1]) windowPane(b, sx * 0.24, 0.68, 0.35, 0, c.trim, 0.13);
+  // twin chimneys
+  for (const sx of [-1, 1]) {
+    b.box(0.12, 0.38, 0.12, '#9e5344', sx * 0.34, top + 0.04, -0.34, {}, 'rough');
+  }
+  b.smoke.push(new THREE.Vector3(-0.34, top + 0.46, -0.34));
+  // twin gate lamps
+  for (const sx of [-1, 1]) {
+    b.cyl(0.02, 0.03, 0.42, DARK, sx * 0.32, 0.04, 0.84);
+    b.glowBall(0.042, '#ffe09a', 6, sx * 0.32, 0.48, 0.84);
+  }
+  b.light(0, 0.5, 0.72, '#ffd898', 2.4);
+  b.light(0, 0.6, 0.1, '#ffd08a', 1.6);
+}
+
+// ---- Production (+7)
+
+function berryfarm(b, c, level, biome) {
+  const soil = biome === 'gurun' ? '#b88a56' : '#6d4a30';
+  b.box(0.92, 0.04, 0.92, soil, 0, 0, 0, {}, 'rough');
+  // wooden border frame
+  for (const s of [-1, 1]) {
+    b.box(0.92, 0.06, 0.04, WOOD, 0, 0.04, s * 0.44);
+    b.box(0.04, 0.06, 0.86, WOOD, s * 0.44, 0.04, 0);
+  }
+  // 3 rows of leafy berry shrubs & bright berries / pumpkins
+  const berries = ['#e03850', '#4876d8', '#f28c28'];
+  for (let r = 0; r < 3; r++) {
+    const z = -0.26 + r * 0.26;
+    b.box(0.74, 0.02, 0.02, WOOD_D, 0, 0.18, z);
+    for (let k = 0; k < 4; k++) {
+      const x = -0.27 + k * 0.18;
+      b.ball(0.095, k % 2 ? LEAF : LEAF2, x, 0.13, z, { sy: 0.85 }, 'leaf', 1);
+      b.ball(0.028, berries[(r + k) % 3], x + 0.04, 0.16, z + 0.06, {}, 'smooth', 0);
+      b.ball(0.026, berries[(r + k + 1) % 3], x - 0.04, 0.18, z - 0.04, {}, 'smooth', 0);
+    }
+  }
+  // harvest basket
+  b.cyl(0.07, 0.055, 0.09, '#b88854', 0.32, 0.04, 0.3, {}, 'rough', 8);
+  b.ball(0.05, '#e03850', 0.32, 0.13, 0.3, { sy: 0.65 }, 'smooth', 0);
+}
+
+function apiary(b, c, level) {
+  b.box(0.92, 0.04, 0.92, '#76b858', 0, 0, 0, {}, 'leaf');
+  // 3 wooden beehives on legs
+  const hives = [[-0.26, -0.18], [0.02, -0.24], [0.28, -0.12]];
+  for (let k = 0; k < Math.min(3, 1 + level); k++) {
+    const [x, z] = hives[k];
+    for (const sx of [-1, 1]) b.box(0.025, 0.1, 0.025, WOOD_D, x + sx * 0.07, 0.04, z);
+    b.box(0.18, 0.1, 0.16, '#f4e0a0', x, 0.14, z);
+    b.box(0.18, 0.09, 0.16, '#e8ca74', x, 0.24, z);
+    b.prism(0.22, 0.2, 0.08, c.roof, x, 0.33, z);
+    b.box(0.08, 0.025, 0.02, '#3a2414', x, 0.16, z + 0.085);
+  }
+  // honey table & glowing amber honey jars
+  b.box(0.32, 0.12, 0.16, WOOD, -0.18, 0.04, 0.28);
+  for (let k = 0; k < 3; k++) b.cyl(0.028, 0.03, 0.065, '#f5b22a', -0.26 + k * 0.08, 0.16, 0.28, {}, 'smooth', 8);
+  // wildflowers around hives
+  for (const [x, z, col] of [[0.28, 0.28, '#ffd23d'], [0.16, 0.34, '#ff8fb1'], [0.36, 0.16, '#ffffff'], [-0.36, 0.12, '#b58cff']]) {
+    b.cyl(0.01, 0.01, 0.07, LEAF, x, 0.04, z, {}, 'leaf', 4);
+    b.ball(0.032, col, x, 0.12, z, {}, 'smooth', 0);
+  }
+  b.cyl(0.015, 0.02, 0.38, WOOD_D, 0.36, 0.04, 0.36);
+  b.glowBall(0.04, '#ffcf68', 5, 0.36, 0.44, 0.36);
+  b.light(0.36, 0.46, 0.36, '#ffd27a', 1.5);
+}
+
+function herbgarden(b, c, level) {
+  b.box(0.92, 0.04, 0.92, '#c9b898', 0, 0, 0, {}, 'rough');
+  // 3 stepped stone herb beds
+  const herbs = ['#5cb870', '#9e7ad8', '#7cd098'];
+  for (let r = 0; r < 3; r++) {
+    const z = -0.28 + r * 0.28;
+    b.box(0.68, 0.08, 0.18, c.stone, -0.06, 0.04, z, {}, 'rough');
+    b.box(0.62, 0.03, 0.12, '#62442e', -0.06, 0.11, z, {}, 'rough');
+    for (let k = 0; k < 4; k++) {
+      b.ball(0.055, herbs[r], -0.28 + k * 0.15, 0.16, z, { sy: 0.85 }, 'leaf', 0);
+    }
+  }
+  // herb drying rack on right
+  for (const z of [-0.26, 0.26]) b.box(0.03, 0.38, 0.03, WOOD_D, 0.38, 0.04, z);
+  b.box(0.03, 0.03, 0.56, WOOD, 0.38, 0.4, 0);
+  for (let k = 0; k < 4; k++) b.cone(0.035, 0.11, k % 2 ? '#78a862' : '#a884d8', 0.38, 0.28, -0.18 + k * 0.12, { rx: Math.PI }, 'leaf', 6);
+  b.glowBox(0.05, 0.06, 0.05, '#ffe09a', 5, 0.38, 0.44, 0.26);
+  b.light(0.38, 0.48, 0.26, '#ffe09a', 1.4);
+}
+
+function dairy(b, c, level) {
+  // 2x2 rustic creamery barn with cheese cellar, fenced meadow, milk churns & hay bales
+  b.box(1.88, 0.04, 1.88, '#7ab85a', 0, 0, 0, {}, 'leaf');
+  // main barn on left
+  const wall = c.wall === STYLE.desa.wall ? '#c94c3c' : c.wall;
+  const h = 0.54 + (level - 1) * 0.12;
+  b.box(0.86, h, 0.96, wall, -0.44, 0.04, -0.18);
+  b.gable(0.86, 0.96, 0.04 + h, wall, c.roof, { pitch: 0.72, over: 0.08, x: -0.44, z: -0.18 });
+  // white barn door trim
+  b.box(0.34, 0.38, 0.025, '#f4efe6', -0.44, 0.04, 0.31);
+  b.box(0.28, 0.34, 0.03, shade(wall, 0.82), -0.44, 0.06, 0.315);
+  windowPane(b, -0.44, 0.04 + h + 0.14, 0.31, 0, '#f4efe6', 0.12);
+  // stone cheese cellar on back right
+  b.box(0.68, 0.42, 0.62, c.stone, 0.44, 0.04, -0.34, {}, 'rough');
+  b.gable(0.68, 0.62, 0.46, c.stone, shade(c.roof, 0.9), { pitch: 0.52, over: 0.06, x: 0.44, z: -0.34 });
+  door(b, 0.44, -0.02, 0, WOOD_D, 0.28, 0.16);
+  // silver milk churns & golden hay bales in front yard
+  for (let k = 0; k < 3; k++) {
+    b.cyl(0.045, 0.055, 0.14, '#d4dce6', -0.06 + k * 0.11, 0.04, 0.42, {}, 'smooth', 8);
+    b.cyl(0.03, 0.045, 0.03, '#eef3fa', -0.06 + k * 0.11, 0.18, 0.42, {}, 'smooth', 8);
+  }
+  for (let k = 0; k < 3; k++) b.cyl(0.11, 0.11, 0.2, '#e6c65a', 0.48 + (k % 2) * 0.24, 0.14 + Math.floor(k / 2) * 0.18, 0.42, { rx: Math.PI / 2 }, 'rough', 8);
+  // wooden paddock rail
+  for (let k = 0; k < 5; k++) b.box(0.03, 0.16, 0.03, WOOD_D, 0.12 + k * 0.18, 0.04, 0.82);
+  b.box(0.76, 0.025, 0.025, WOOD, 0.48, 0.15, 0.82);
+  b.light(-0.44, 0.42, 0.56, '#ffd28a', 2.0);
+}
+
+function greenhouse(b, c, level) {
+  // 2x2 glass-and-iron conservatory with hollow dwarf wall, indoor crop beds, arched glass & warm grow lights
+  b.box(1.88, 0.04, 1.88, c.stone, 0, 0, 0, {}, 'rough');
+  const brick = '#b56046', iron = '#f0f4f8', glass = '#a8e2f6';
+  // hollow perimeter brick dwarf wall (4 distinct walls so interior is recessed, zero z-fighting!)
+  b.box(1.62, 0.2, 0.1, brick, 0, 0.04, -0.68, {}, 'rough');
+  b.box(0.62, 0.2, 0.1, brick, -0.5, 0.04, 0.68, {}, 'rough');
+  b.box(0.62, 0.2, 0.1, brick, 0.5, 0.04, 0.68, {}, 'rough');
+  b.box(0.1, 0.2, 1.26, brick, -0.76, 0.04, 0, {}, 'rough');
+  b.box(0.1, 0.2, 1.26, brick, 0.76, 0.04, 0, {}, 'rough');
+  // interior raised soil rows & lush crops clearly visible
+  for (const x of [-0.4, 0, 0.4]) {
+    b.box(0.24, 0.08, 1.1, '#6a462e', x, 0.04, -0.02, {}, 'rough');
+    for (let k = 0; k < 5; k++) {
+      b.ball(0.08, k % 2 ? '#50b858' : '#74cf64', x, 0.18, -0.44 + k * 0.22, { sy: 0.9 }, 'leaf', 0);
+      if (k % 2 === 0) b.ball(0.03, '#f0544f', x + 0.04, 0.22, -0.44 + k * 0.22, {}, 'smooth', 0);
+    }
+  }
+  // glass walls & pitched glass roof inset cleanly inside iron ribs
+  b.box(1.5, 0.44, 0.03, glass, 0, 0.24, -0.68, {}, 'smooth');
+  b.box(0.56, 0.44, 0.03, glass, -0.5, 0.24, 0.68, {}, 'smooth');
+  b.box(0.56, 0.44, 0.03, glass, 0.5, 0.24, 0.68, {}, 'smooth');
+  b.box(0.03, 0.44, 1.32, glass, -0.76, 0.24, 0, {}, 'smooth');
+  b.box(0.03, 0.44, 1.32, glass, 0.76, 0.24, 0, {}, 'smooth');
+  b.prism(1.52, 1.36, 0.42, '#c8f0fc', 0, 0.68, 0, {}, 'smooth');
+  // proud white iron frame ribs (+0.02 clearance outside glass!)
+  for (let k = 0; k < 5; k++) {
+    const x = -0.76 + k * 0.38;
+    b.box(0.04, 0.46, 0.05, iron, x, 0.24, 0.7);
+    b.box(0.04, 0.46, 0.05, iron, x, 0.24, -0.7);
+    b.box(0.04, 0.04, 0.84, iron, x, 0.88, 0.34, { rx: 0.55 });
+    b.box(0.04, 0.04, 0.84, iron, x, 0.88, -0.34, { rx: -0.55 });
+  }
+  b.box(1.62, 0.05, 0.05, iron, 0, 1.1, 0);
+  // arched glass entryway & warm night glow-lamps inside
+  b.box(0.38, 0.46, 0.05, iron, 0, 0.04, 0.74);
+  b.glowBox(0.28, 0.4, 0.04, '#ffe59c', 4.5, 0, 0.06, 0.76, {}, '#7ec8e8');
+  for (const x of [-0.45, 0, 0.45]) b.glowBall(0.055, '#ffe08a', 5.5, x, 0.74, 0, '#9bd6ec');
+  b.light(0, 0.65, 0.1, '#ffe49e', 2.4);
+  b.light(0, 0.45, 0.85, '#ffe49e', 1.6);
+}
+
+function carpenter(b, c, level) {
+  // cozy joinery / furniture workshop with open bay, workbench, stacked chairs & planks
+  b.box(0.92, 0.04, 0.92, '#8e6d4b', 0, 0, 0, {}, 'rough');
+  const h = 0.42 + (level - 1) * 0.12;
+  b.box(0.66, h, 0.52, c.wall, -0.06, 0.04, -0.16);
+  b.gable(0.66, 0.52, 0.04 + h, c.wall, c.roof, { pitch: 0.6, over: 0.08, x: -0.06, z: -0.16 });
+  // timber crossbeams & warm workshop window
+  door(b, -0.2, 0.11, 0, WOOD_D, 0.28, 0.16);
+  windowPane(b, 0.1, 0.24, 0.11, 0, c.trim, 0.14);
+  // outdoor woodworking bench & finished chair display
+  b.box(0.42, 0.14, 0.16, WOOD, -0.18, 0.04, 0.3);
+  b.box(0.36, 0.025, 0.1, '#dfb986', -0.18, 0.185, 0.3);
+  // tiny finished wooden chair on display
+  b.box(0.11, 0.08, 0.11, '#b57b4a', 0.26, 0.04, 0.28);
+  b.box(0.11, 0.12, 0.025, '#b57b4a', 0.26, 0.12, 0.23);
+  // stacked seasoned planks along side
+  for (let k = 0; k < 3 + level; k++) b.box(0.16, 0.03, 0.38, k % 2 ? '#e2be88' : '#cca46e', 0.36, 0.04 + k * 0.035, -0.16);
+  b.box(0.1, 0.28, 0.1, c.stone, -0.24, 0.04 + h + 0.06, -0.26, {}, 'rough');
+  b.smoke.push(new THREE.Vector3(-0.24, 0.04 + h + 0.38, -0.26));
+  b.light(0, 0.35, 0.36, '#ffd08a', 1.8);
+}
+
+function foundry(b, c, level) {
+  // iron foundry & forge: brick hall, tall smokestack, glowing open forge hearth, heavy anvil & ingots
+  b.box(0.92, 0.04, 0.92, '#626670', 0, 0, 0, {}, 'rough');
+  const h = 0.44 + (level - 1) * 0.12;
+  b.box(0.64, h, 0.54, '#7d4438', -0.08, 0.04, -0.16, {}, 'rough');
+  b.gable(0.64, 0.54, 0.04 + h, '#7d4438', '#424652', { pitch: 0.52, over: 0.06, x: -0.08, z: -0.16 });
+  // tall tapered foundry chimney
+  b.cyl(0.08, 0.13, 0.85, '#5a3a32', 0.22, 0.32, -0.28, {}, 'rough', 8);
+  b.smoke.push(new THREE.Vector3(0.22, 1.22, -0.28));
+  // roaring forge hearth opening
+  b.box(0.26, 0.22, 0.05, '#242026', -0.18, 0.04, 0.12);
+  b.glowBox(0.2, 0.16, 0.035, '#ff7828', 7.5, -0.18, 0.055, 0.14, {}, '#ff7828', true);
+  // heavy iron anvil on oak stump & cooling water tub (recessed!)
+  b.cyl(0.06, 0.07, 0.1, WOOD_D, 0.26, 0.04, 0.26, {}, 'rough', 8);
+  b.box(0.16, 0.06, 0.08, '#383c48', 0.26, 0.14, 0.26, {}, 'smooth');
+  b.cyl(0.08, 0.075, 0.12, WOOD_D, -0.26, 0.04, 0.32, {}, 'rough', 8);
+  b.cyl(0.062, 0.062, 0.02, '#5cc2e0', -0.26, 0.145, 0.32, {}, 'smooth', 8);
+  // stacked iron ingots
+  for (let k = 0; k < 2 + level; k++) b.box(0.12, 0.04, 0.06, '#9ca4b4', 0.02, 0.04 + (k % 2) * 0.045, 0.34 - Math.floor(k / 2) * 0.07, {}, 'smooth');
+  b.light(-0.18, 0.25, 0.36, '#ff8e40', 2.5);
+}
+
+// ---- Services (+7)
+
+function teahouse(b, c, level) {
+  // cozy timber tea house with sweeping roof, warm shoji windows, patio tea table, parasol & hanging lanterns
+  b.box(0.92, 0.04, 0.92, '#c8b698', 0, 0, 0, {}, 'rough');
+  const h = 0.4 + (level - 1) * 0.14;
+  b.box(0.7, h, 0.5, c.wall, 0, 0.04, -0.18);
+  // tiered sweeping roof
+  b.hip(0.92, 0.28, c.roof, 0, 0.04 + h, -0.18, 'rough');
+  b.box(0.76, 0.035, 0.56, WOOD_D, 0, 0.04 + h, -0.18);
+  // glowing warm shoji sliding doors
+  for (const sx of [-1, 1]) {
+    b.box(0.22, 0.26, 0.025, WOOD_D, sx * 0.17, 0.06, 0.075);
+    b.glowBox(0.18, 0.22, 0.02, '#ffe09c', 4.5, sx * 0.17, 0.08, 0.085);
+  }
+  // patio tea table + red parasol
+  b.cyl(0.13, 0.13, 0.03, WOOD, -0.18, 0.14, 0.3, {}, 'solid', 8);
+  b.cyl(0.025, 0.03, 0.1, WOOD_D, -0.18, 0.04, 0.3);
+  b.ball(0.032, '#f4efe6', -0.18, 0.19, 0.3, { sy: 0.8 }, 'smooth', 0);
+  b.cyl(0.015, 0.015, 0.44, WOOD_D, -0.18, 0.04, 0.3);
+  b.cone(0.22, 0.09, '#d84e42', -0.18, 0.44, 0.3, {}, 'smooth', 8);
+  // twin hanging warm porch lanterns
+  for (const sx of [-1, 1]) b.glowBall(0.042, '#ff9a5a', 6, sx * 0.32, 0.36, 0.12, '#c85038');
+  b.light(0, 0.38, 0.35, '#ffd08a', 2.0);
+}
+
+function florist(b, c, level) {
+  // bright corner flower shop with striped awning, tiered flower buckets & hanging baskets
+  b.box(0.92, 0.04, 0.92, '#d8d0c0', 0, 0, 0, {}, 'rough');
+  const h = 0.44 + (level - 1) * 0.14;
+  b.box(0.7, h, 0.5, c.wall, 0, 0.04, -0.16);
+  b.gable(0.7, 0.5, 0.04 + h, c.wall, c.roof, { pitch: 0.62, over: 0.08, z: -0.16 });
+  door(b, -0.18, 0.1, 0, '#5a8f68', 0.29, 0.16);
+  windowPane(b, 0.14, 0.2, 0.1, 0, '#f4f1ea', 0.18);
+  // scalloped striped awning
+  for (let k = 0; k < 5; k++) b.box(0.13, 0.03, 0.2, k % 2 ? '#f4f1ea' : '#e8688c', -0.26 + k * 0.13, 0.34, 0.19, { rx: 0.3 }, 'smooth');
+  // tiered flower display rack overflowing with bouquets
+  b.box(0.68, 0.07, 0.16, WOOD, 0, 0.04, 0.32);
+  const cols = ['#ff7aa8', '#ffd23d', '#b58cff', '#ff6454', '#7fd8ff', '#ffffff'];
+  for (let k = 0; k < 6; k++) {
+    const x = -0.26 + k * 0.104;
+    b.cyl(0.036, 0.03, 0.07, '#c8724e', x, 0.11, 0.32, {}, 'rough', 6);
+    b.ball(0.048, cols[k], x, 0.2, 0.32, {}, 'smooth', 0);
+  }
+  b.light(0, 0.35, 0.36, '#ffe0a8', 1.8);
+}
+
+function postoffice(b, c, level) {
+  // crisp town post office with iconic red postbox, mail parcel cart & rooftop pennant
+  b.box(0.92, 0.04, 0.92, '#c0c4ce', 0, 0, 0, {}, 'rough');
+  const h = 0.46 + (level - 1) * 0.14;
+  b.box(0.72, h, 0.54, c.wall === STYLE.desa.wall ? '#efe8dc' : c.wall, 0, 0.04, -0.14);
+  b.box(0.76, 0.05, 0.58, '#385488', 0, 0.04 + h, -0.14);
+  b.hip(0.78, 0.26, c.roof === STYLE.desa.roof ? '#385488' : c.roof, 0, 0.09 + h, -0.14);
+  door(b, 0, 0.14, 0, '#c83e36', 0.3, 0.18);
+  for (const sx of [-1, 1]) windowPane(b, sx * 0.23, 0.24, 0.14, 0, '#385488', 0.12);
+  // golden envelope plaque above door
+  b.box(0.18, 0.09, 0.02, '#ffd23d', 0, 0.4, 0.14, {}, 'smooth');
+  // iconic red pillar postbox outside
+  b.cyl(0.055, 0.06, 0.24, '#d8323a', 0.32, 0.04, 0.32, {}, 'smooth', 8);
+  b.dome(0.06, '#d8323a', 0.32, 0.28, 0.32, {}, 'smooth', 8);
+  b.box(0.05, 0.015, 0.02, '#1e2028', 0.32, 0.22, 0.375);
+  // parcel cart on left
+  b.box(0.24, 0.08, 0.16, WOOD, -0.26, 0.08, 0.32);
+  b.box(0.1, 0.08, 0.1, '#d8b07a', -0.3, 0.16, 0.32);
+  b.box(0.09, 0.06, 0.09, '#e6c894', -0.2, 0.16, 0.31);
+  b.cyl(0.012, 0.012, 0.26, DARK, 0, 0.33 + h, -0.14);
+  b.part(flagPart('#385488', 0.012, 0.48 + h, -0.14, 0.16, 0.09));
+  b.light(0, 0.38, 0.38, '#ffe09a', 1.9);
+}
+
+function bookshop(b, c, level) {
+  // storybook timber bookshop with glowing bow window, outdoor bookstall & warm reading lamp
+  b.box(0.92, 0.04, 0.92, '#c8beae', 0, 0, 0, {}, 'rough');
+  const h = 0.48 + (level - 1) * 0.16;
+  b.box(0.7, h, 0.52, c.wall, 0, 0.04, -0.14);
+  // half-timber corner beams
+  for (const sx of [-1, 1]) b.box(0.045, h, 0.54, WOOD_D, sx * 0.34, 0.04, -0.14);
+  b.gable(0.7, 0.52, 0.04 + h, c.wall, c.roof, { pitch: 0.72, over: 0.08, z: -0.14 });
+  door(b, -0.18, 0.13, 0, '#3a5a48', 0.29, 0.15);
+  // projecting bay book window
+  b.box(0.28, 0.26, 0.08, WOOD_D, 0.14, 0.1, 0.15);
+  b.glowBox(0.22, 0.2, 0.03, '#ffd990', 4.5, 0.14, 0.13, 0.19);
+  for (let s = 0; s < 3; s++) b.box(0.2, 0.02, 0.025, ['#c94a3d', '#3f6fb0', '#e2b33c'][s], 0.14, 0.16 + s * 0.06, 0.205);
+  if (level >= 2) windowPane(b, 0, 0.46, 0.13, 0, WOOD_D, 0.12);
+  // outdoor bookstall cart
+  b.box(0.28, 0.12, 0.14, WOOD, -0.22, 0.04, 0.34);
+  for (let k = 0; k < 4; k++) b.box(0.05, 0.07, 0.08, ['#c94a3d', '#3f6fb0', '#4d8f45', '#d8a84a'][k], -0.31 + k * 0.06, 0.16, 0.34, {}, 'smooth');
+  b.light(0.14, 0.35, 0.4, '#ffd990', 2.0);
+}
+
+function inn(b, c, level) {
+  // 2x2 welcoming two-story village inn with timber balcony, dormers, hanging lantern sign & outdoor dining tables
+  b.box(1.9, 0.04, 1.9, c.stone, 0, 0, 0, {}, 'rough');
+  const h = 0.64 + (level - 1) * 0.16;
+  b.box(1.42, 0.34, 0.86, shade(c.stone, 1.04), 0, 0.04, -0.28, {}, 'rough');
+  b.box(1.48, h - 0.34, 0.92, c.wall, 0, 0.38, -0.28);
+  // half-timber frame accents
+  for (const x of [-0.72, -0.24, 0.24, 0.72]) b.box(0.05, h - 0.34, 0.94, WOOD_D, x, 0.38, -0.28);
+  const top = 0.04 + h;
+  b.gable(1.48, 0.92, top, c.wall, c.roof, { pitch: 0.62, over: 0.1, z: -0.28 });
+  // upper balcony + flower boxes
+  b.box(0.84, 0.04, 0.18, WOOD, 0, 0.38, 0.25);
+  b.box(0.84, 0.1, 0.03, WOOD_D, 0, 0.42, 0.33);
+  door(b, 0, 0.16, 0, WOOD_D, 0.32, 0.2);
+  for (const sx of [-1, 1]) {
+    windowPane(b, sx * 0.48, 0.18, 0.16, 0, WOOD_D, 0.15);
+    windowPane(b, sx * 0.48, 0.48, 0.19, 0, WOOD_D, 0.14);
+    windowPane(b, sx * 0.18, 0.48, 0.19, 0, WOOD_D, 0.13);
+  }
+  // chimney
+  b.box(0.14, 0.42, 0.14, '#9a5446', -0.52, top + 0.06, -0.44, {}, 'rough');
+  b.smoke.push(new THREE.Vector3(-0.52, top + 0.52, -0.44));
+  // hanging timber lantern sign post by entry
+  b.cyl(0.025, 0.03, 0.56, WOOD_D, 0.68, 0.04, 0.42);
+  b.box(0.24, 0.025, 0.025, WOOD_D, 0.56, 0.56, 0.42);
+  b.box(0.16, 0.12, 0.02, '#e2b33c', 0.52, 0.42, 0.42, {}, 'smooth');
+  b.glowBall(0.045, '#ffc870', 6, 0.42, 0.48, 0.42);
+  // 2 patio tables with umbrellas
+  for (const sx of [-1, 1]) {
+    const tx = sx * 0.46;
+    b.cyl(0.16, 0.16, 0.03, WOOD, tx, 0.15, 0.64, {}, 'solid', 8);
+    b.cyl(0.03, 0.035, 0.11, WOOD_D, tx, 0.04, 0.64);
+    b.cyl(0.015, 0.015, 0.42, WOOD_D, tx, 0.04, 0.64);
+    b.cone(0.24, 0.1, sx < 0 ? '#c94a3d' : '#3f6fb0', tx, 0.42, 0.64, {}, 'smooth', 8);
+  }
+  b.light(0, 0.46, 0.55, '#ffd088', 2.4);
+  b.light(0.55, 0.5, 0.45, '#ffc870', 1.6);
+}
+
+function bathhouse(b, c, level) {
+  // 2x2 serene cedar bathhouse with RECESSED turquoise mineral spring pool (zero z-fighting!), lanterns & steam
+  b.box(1.9, 0.04, 1.9, '#b8b0a0', 0, 0, 0, {}, 'rough');
+  // cedar bath hall along rear
+  const h = 0.48 + (level - 1) * 0.12;
+  b.box(1.56, h, 0.62, c.wall === STYLE.desa.wall ? '#a87c54' : c.wall, 0, 0.04, -0.54);
+  b.gable(1.56, 0.62, 0.04 + h, c.wall === STYLE.desa.wall ? '#a87c54' : c.wall, c.roof, { pitch: 0.56, over: 0.12, z: -0.54 });
+  for (const x of [-0.46, 0, 0.46]) {
+    b.box(0.26, 0.3, 0.025, WOOD_D, x, 0.08, -0.22);
+    b.glowBox(0.2, 0.24, 0.02, '#ffe0a0', 4.5, x, 0.11, -0.21);
+  }
+  // hollow 4-sided stone pool rim in front (floor y=0.04, water y=0.14, rim top y=0.22 -> zero z-fighting!)
+  const rim = '#8e929c';
+  b.box(1.36, 0.18, 0.12, rim, 0, 0.04, -0.06, {}, 'rough');
+  b.box(1.36, 0.18, 0.12, rim, 0, 0.04, 0.78, {}, 'rough');
+  b.box(0.12, 0.18, 0.72, rim, -0.62, 0.04, 0.36, {}, 'rough');
+  b.box(0.12, 0.18, 0.72, rim, 0.62, 0.04, 0.36, {}, 'rough');
+  // recessed turquoise mineral pool surface
+  const pool = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.7), mats.water());
+  pool.position.set(0, 0.14, 0.36);
+  pool.castShadow = false;
+  pool.receiveShadow = true;
+  b.part(pool);
+  // decorative spa boulders, wooden tub & bamboo screen sides
+  for (const [x, z, r] of [[-0.54, 0.08, 0.12], [0.54, 0.12, 0.14], [0.48, 0.66, 0.1]]) b.ball(r, '#7a7e88', x, 0.22, z, { sy: 0.65 }, 'rough', 0);
+  b.cyl(0.06, 0.05, 0.07, '#c89e68', -0.46, 0.22, 0.78, {}, 'solid', 8);
+  for (const sx of [-1, 1]) {
+    for (let k = 0; k < 6; k++) b.cyl(0.025, 0.028, 0.42, k % 2 ? '#7ea85a' : '#6c964c', sx * 0.86, 0.04, -0.1 + k * 0.16, {}, 'solid', 6);
+  }
+  // twin warm stone lanterns flanking pool
+  for (const sx of [-1, 1]) {
+    b.box(0.12, 0.18, 0.12, rim, sx * 0.74, 0.04, 0.78, {}, 'rough');
+    b.glowBox(0.08, 0.09, 0.08, '#ffd27a', 6, sx * 0.74, 0.22, 0.78);
+    b.cone(0.11, 0.07, rim, sx * 0.74, 0.31, 0.78, { ry: Math.PI / 4 }, 'rough', 4);
+  }
+  b.smoke.push(new THREE.Vector3(0, 0.28, 0.36));
+  b.light(0, 0.4, 0.45, '#ffd898', 2.4);
+}
+
+function clockpavilion(b, c, level) {
+  // arched town clock belfry with live animated clock hands, copper spire & warm glow
+  b.box(0.84, 0.08, 0.84, c.stone, 0, 0, 0, {}, 'rough');
+  // 4 corner masonry piers creating an open vaulted base
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.14, 0.48, 0.14, c.wall, sx * 0.24, 0.08, sz * 0.24, {}, 'rough');
+  b.glowBall(0.06, '#ffe09a', 5.5, 0, 0.44, 0);
+  // upper clock chamber
+  const mid = 0.56;
+  b.box(0.66, 0.06, 0.66, c.trim, 0, mid, 0);
+  const th = 0.48 + (level - 1) * 0.12;
+  b.box(0.56, th, 0.56, c.wall, 0, mid + 0.06, 0);
+  b.box(0.62, 0.06, 0.62, c.trim, 0, mid + 0.06 + th, 0);
+  // verdigris copper pyramid spire & golden finial
+  b.hip(0.68, 0.48, '#4a8e7c', 0, mid + 0.12 + th, 0, 'smooth');
+  b.cyl(0.015, 0.015, 0.2, '#ffd23d', 0, mid + 0.58 + th, 0, {}, 'smooth', 6);
+  b.ball(0.04, '#ffd23d', 0, mid + 0.76 + th, 0, {}, 'smooth', 0);
+  // illuminated clock faces with dark bronze bezel on front & right so they pop at every angle
+  const cy = mid + 0.06 + th * 0.52;
+  for (const [x, z, ry] of [[0, 0.285, 0], [0.285, 0, Math.PI / 2]]) {
+    const bezel = new THREE.CylinderGeometry(0.18, 0.18, 0.018, 16);
+    bezel.rotateX(Math.PI / 2);
+    b.add('solid', bezel, DARK, { x, y: cy, z, ry });
+    const face = new THREE.CircleGeometry(0.15, 16);
+    const fx = ry ? x + 0.012 : x, fz = ry ? z : z + 0.012;
+    b.add('glow|#fff4cf|4.0|#ffffff|0', face, '#ffffff', { x: fx, y: cy, z: fz, ry });
+  }
+  const mkHand = (len, w) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.01), mats.solid());
+    paint(m.geometry, '#1b1d24');
+    m.geometry.translate(0, len / 2, 0);
+    return m;
+  };
+  for (const [x, z, ry] of [[0, 0.304, 0], [0.304, 0, Math.PI / 2]]) {
+    const hands = new THREE.Group();
+    const hour = mkHand(0.085, 0.024), minute = mkHand(0.12, 0.015);
+    hands.add(hour, minute);
+    hands.position.set(x, cy, z);
+    hands.rotation.y = ry;
+    hands.userData.clock = { hour, minute };
+    b.part(hands);
+  }
+  b.light(0, cy, 0.52, '#fff0be', 2.2);
+}
+
+// ---- Decorations (+20!)
+
+function hedge(b, c) {
+  b.box(0.94, 0.05, 0.34, c.stone, 0, 0, 0, {}, 'rough');
+  b.box(0.92, 0.28, 0.28, LEAF2, 0, 0.05, 0, {}, 'leaf');
+  b.box(0.88, 0.07, 0.24, LEAF, 0, 0.33, 0, {}, 'leaf');
+  for (const [x, z, col] of [[-0.3, 0.13, '#ff94b8'], [0.05, 0.13, '#ffe066'], [0.32, -0.12, '#ffffff'], [-0.12, -0.12, '#ff94b8']]) {
+    b.ball(0.028, col, x, 0.32, z, {}, 'smooth', 0);
+  }
+}
+
+function fenceWood(b, c) {
+  for (let k = 0; k < 4; k++) b.box(0.06, 0.34, 0.06, WOOD_D, -0.42 + k * 0.28, 0, 0);
+  b.box(0.94, 0.04, 0.03, WOOD, 0, 0.12, 0);
+  b.box(0.94, 0.04, 0.03, WOOD, 0, 0.26, 0);
+  for (let k = 0; k < 7; k++) b.box(0.04, 0.28, 0.02, '#c89e6c', -0.36 + k * 0.12, 0.03, 0.025);
+  // tiny warm cap lantern on left post
+  b.glowBox(0.045, 0.05, 0.045, '#ffc870', 4.5, -0.42, 0.34, 0);
+  b.light(-0.42, 0.42, 0, '#ffd08a', 0.9);
+}
+
+function stoneWall(b, c) {
+  b.box(0.96, 0.14, 0.26, shade(c.stone, 0.92), 0, 0, 0, {}, 'rough');
+  for (let k = 0; k < 4; k++) b.box(0.22, 0.14, 0.22, shade(c.stone, k % 2 ? 1.08 : 0.96), -0.34 + k * 0.227, 0.14, 0, {}, 'rough');
+  b.box(0.98, 0.05, 0.3, shade(c.stone, 1.15), 0, 0.28, 0, {}, 'rough');
+  for (const sx of [-1, 1]) b.box(0.18, 0.39, 0.32, shade(c.stone, 1.05), sx * 0.42, 0, 0, {}, 'rough');
+  b.ball(0.06, LEAF, -0.22, 0.34, 0.08, { sy: 0.5 }, 'leaf', 0);
+}
+
+function signpost(b, c) {
+  b.cyl(0.24, 0.28, 0.05, c.stone, 0, 0, 0, {}, 'rough', 8);
+  // crossroads sign pole with 3 angled arrow boards
+  b.cyl(0.032, 0.038, 0.66, WOOD_D, -0.06, 0.05, 0, {}, 'solid', 6);
+  b.box(0.28, 0.075, 0.02, '#e8cfa0', 0.06, 0.54, 0.02, { ry: 0.2 });
+  b.box(0.26, 0.07, 0.02, '#d8b680', -0.14, 0.44, -0.02, { ry: -0.35 });
+  b.box(0.22, 0.065, 0.02, '#f0dbb0', 0.04, 0.34, 0.02, { ry: -0.5 });
+  // miniature notice board on right
+  b.box(0.26, 0.2, 0.03, WOOD, 0.18, 0.18, -0.14);
+  b.box(0.08, 0.09, 0.01, '#f4efe6', 0.12, 0.23, -0.12, {}, 'smooth');
+  b.box(0.07, 0.07, 0.01, '#ffe49c', 0.23, 0.25, -0.12, {}, 'smooth');
+  b.box(0.3, 0.03, 0.1, c.roof, 0.18, 0.39, -0.14, { rx: 0.2 }, 'rough');
+  b.glowBox(0.05, 0.06, 0.05, '#ffc870', 5, -0.06, 0.71, 0);
+  b.light(-0.06, 0.76, 0.08, '#ffd28a', 1.2);
+}
+
+function planter(b, c) {
+  b.box(0.6, 0.07, 0.6, shade(c.stone, 0.92), 0, 0, 0, {}, 'rough');
+  b.box(0.5, 0.18, 0.5, shade(c.stone, 1.12), 0, 0.07, 0, {}, 'rough');
+  b.box(0.56, 0.05, 0.56, shade(c.stone, 1.18), 0, 0.25, 0, {}, 'rough');
+  b.box(0.42, 0.03, 0.42, '#5c3e28', 0, 0.28, 0, {}, 'rough');
+  // sculpted 3-tier botanical shrub (purely geometric plant!)
+  b.cyl(0.03, 0.04, 0.2, WOOD_D, 0, 0.3, 0);
+  b.ball(0.16, LEAF2, 0, 0.45, 0, { sy: 0.85 }, 'leaf', 1);
+  b.ball(0.12, LEAF, 0, 0.63, 0, { sy: 0.9 }, 'leaf', 1);
+  b.ball(0.075, '#6ec45a', 0, 0.77, 0, {}, 'leaf', 1);
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.78;
+    b.ball(0.038, ['#ff7aa8', '#ffd23d', '#b58cff', '#ffffff'][k], Math.cos(a) * 0.18, 0.32, Math.sin(a) * 0.18, {}, 'smooth', 0);
+  }
+}
+
+function campfire(b, c) {
+  b.cyl(0.44, 0.46, 0.03, '#6e6456', 0, 0, 0, {}, 'rough', 12);
+  // ring of 8 river stones
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    b.ball(0.065, k % 2 ? '#8d909b' : '#747882', Math.cos(a) * 0.2, 0.055, Math.sin(a) * 0.2, { sy: 0.65 }, 'rough', 0);
+  }
+  // crossed firewood logs
+  for (let k = 0; k < 3; k++) b.cyl(0.028, 0.03, 0.26, '#5a3a24', 0, 0.05, 0, { rx: Math.PI / 2, ry: k * 1.05 }, 'rough', 6);
+  // glowing embers & flame cone (always lit!)
+  b.glowBall(0.09, '#ff7a28', 6.5, 0, 0.09, 0, '#ff6820', true);
+  b.add('glow|#ffd24a|7.5|#ffaa28|1', new THREE.ConeGeometry(0.07, 0.18, 6).translate(0, 0.09, 0), '#ffffff', { y: 0.1 });
+  // 2 rustic log benches
+  for (const [x, z, ry] of [[0, 0.36, 0], [0.36, 0, Math.PI / 2]]) b.cyl(0.055, 0.055, 0.36, WOOD, x, 0.065, z, { rz: Math.PI / 2, ry }, 'rough', 7);
+  b.smoke.push(new THREE.Vector3(0, 0.3, 0));
+  b.light(0, 0.35, 0, '#ff9038', 2.4);
+}
+
+function cypress(b, c) {
+  b.cyl(0.4, 0.42, 0.04, c.stone, 0, 0, 0, {}, 'rough', 10);
+  b.cyl(0.34, 0.34, 0.025, '#68a452', 0, 0.04, 0, {}, 'leaf', 10);
+  // trio of slender ornamental cypress trees
+  for (const [x, z, h, r, col] of [[-0.08, -0.06, 0.88, 0.13, '#2d6a48'], [0.14, 0.04, 0.68, 0.11, '#3b7e54'], [-0.12, 0.16, 0.54, 0.095, '#4c945c']]) {
+    b.cyl(0.025, 0.035, 0.16, WOOD_D, x, 0.06, z);
+    b.cone(r, h, col, x, 0.18, z, {}, 'leaf', 8);
+  }
+  b.ball(0.045, '#b58cff', 0.16, 0.1, -0.14, {}, 'smooth', 0);
+}
+
+function gardenLamp(b, c) {
+  b.cyl(0.24, 0.28, 0.05, shade(c.stone, 0.9), 0, 0, 0, {}, 'rough', 8);
+  b.cyl(0.07, 0.1, 0.28, shade(c.stone, 1.08), 0, 0.05, 0, {}, 'rough', 6);
+  b.box(0.22, 0.04, 0.22, c.stone, 0, 0.33, 0, {}, 'rough');
+  // lantern firebox with 4 corner stone mullions
+  b.glowBox(0.11, 0.13, 0.11, '#ffd078', 7, 0, 0.37, 0, {}, '#584e42');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.024, 0.14, 0.024, c.stone, sx * 0.065, 0.37, sz * 0.065);
+  // pagoda stone roof cap
+  b.cone(0.22, 0.12, shade(c.stone, 1.12), 0, 0.51, 0, { ry: Math.PI / 4 }, 'rough', 4);
+  b.ball(0.035, shade(c.stone, 1.2), 0, 0.64, 0, {}, 'rough', 0);
+  b.light(0, 0.48, 0, '#ffd078', 2.0);
+}
+
+function picnic(b, c) {
+  b.box(0.92, 0.035, 0.92, '#78be5e', 0, 0, 0, {}, 'leaf');
+  // wooden picnic table & side benches
+  b.box(0.5, 0.035, 0.28, WOOD, 0, 0.19, 0.04);
+  b.box(0.24, 0.042, 0.3, '#f4efe6', 0, 0.195, 0.04, {}, 'smooth');
+  b.box(0.24, 0.044, 0.1, '#d84a42', 0, 0.196, 0.04, {}, 'smooth');
+  for (const sx of [-1, 1]) {
+    b.box(0.03, 0.18, 0.04, WOOD_D, sx * 0.18, 0.03, 0.04);
+    b.box(0.46, 0.03, 0.1, WOOD, 0, 0.11, 0.04 + sx * 0.24);
+    b.box(0.03, 0.1, 0.08, WOOD_D, -0.16, 0.03, 0.04 + sx * 0.24);
+    b.box(0.03, 0.1, 0.08, WOOD_D, 0.16, 0.03, 0.04 + sx * 0.24);
+  }
+  // sun umbrella & woven basket
+  b.cyl(0.016, 0.018, 0.62, WOOD_D, 0.08, 0.035, 0.04);
+  b.cone(0.32, 0.12, '#e89038', 0.08, 0.6, 0.04, {}, 'smooth', 8);
+  b.box(0.11, 0.08, 0.09, '#c89a5a', -0.16, 0.23, 0.04, {}, 'rough');
+}
+
+function lanternPost(b, c) {
+  b.box(0.24, 0.06, 0.24, c.stone, 0, 0, 0, {}, 'rough');
+  b.cyl(0.03, 0.04, 0.9, WOOD_D, 0, 0.06, 0, {}, 'solid', 6);
+  // curved crossbeam holding twin warm lanterns
+  b.box(0.62, 0.035, 0.035, WOOD_D, 0, 0.9, 0);
+  b.box(0.16, 0.03, 0.03, WOOD, 0, 0.96, 0);
+  for (const [sx, col] of [[-1, '#ffcf70'], [1, '#ff8e6a']]) {
+    const sw = new THREE.Group();
+    sw.add(partMesh(new THREE.BoxGeometry(0.01, 0.14, 0.01).translate(0, -0.07, 0), DARK));
+    const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.12, 8), mats.glow(col, 6.5, '#d89860', false));
+    bulb.position.set(0, -0.18, 0);
+    sw.add(bulb);
+    sw.add(partMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8).translate(0, -0.11, 0), DARK));
+    sw.add(partMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8).translate(0, -0.25, 0), DARK));
+    sw.position.set(sx * 0.26, 0.9, 0);
+    sw.userData.swing = sx < 0 ? 1 : 2;
+    b.part(sw);
+  }
+  b.light(0, 0.76, 0, '#ffbe6b', 2.4);
+}
+
+function flowerCart(b, c) {
+  // wooden wheeled vendor cart overflowing with blossoms under a striped canopy
+  b.box(0.54, 0.12, 0.34, WOOD, 0, 0.14, 0);
+  // cart wheels & handles
+  for (const sx of [-1, 1]) {
+    b.cyl(0.11, 0.11, 0.03, WOOD_D, sx * 0.16, 0.11, 0.2, { rx: Math.PI / 2 }, 'solid', 10);
+    b.cyl(0.11, 0.11, 0.03, WOOD_D, sx * 0.16, 0.11, -0.2, { rx: Math.PI / 2 }, 'solid', 10);
+    b.box(0.2, 0.025, 0.025, WOOD_D, -0.36, 0.18, sx * 0.12);
+  }
+  // colorful flower mound inside cart
+  const cols = ['#ff7aa8', '#ffd23d', '#b58cff', '#ff6454', '#7fd8ff', '#ffffff'];
+  for (let k = 0; k < 6; k++) b.ball(0.068, cols[k], -0.18 + (k % 3) * 0.18, 0.28 + (k % 2) * 0.03, -0.07 + Math.floor(k / 3) * 0.14, {}, 'smooth', 0);
+  // striped canopy on 4 slender posts
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.022, 0.36, 0.022, WOOD_D, sx * 0.24, 0.24, sz * 0.14);
+  for (let k = 0; k < 5; k++) b.box(0.12, 0.03, 0.44, k % 2 ? '#f4f1ea' : '#e8688c', -0.24 + k * 0.12, 0.62, 0, {}, 'smooth');
+  b.glowBall(0.035, '#ffe09a', 5, 0.26, 0.56, 0.16);
+  b.light(0.26, 0.58, 0.16, '#ffe09a', 1.3);
+}
+
+function flowerArch(b, c) {
+  // walkable garden archway draped in blossoms & fairy lights (leaves center wide open for roads!)
+  for (const sx of [-1, 1]) {
+    b.box(0.16, 0.06, 0.2, c.stone, sx * 0.4, 0, 0, {}, 'rough');
+    b.box(0.07, 0.78, 0.07, WOOD, sx * 0.4, 0.06, -0.06);
+    b.box(0.07, 0.78, 0.07, WOOD, sx * 0.4, 0.06, 0.06);
+    for (let k = 0; k < 4; k++) b.box(0.03, 0.025, 0.14, WOOD_D, sx * 0.4, 0.22 + k * 0.16, 0);
+  }
+  // overhead curved/gabled beam
+  b.box(0.92, 0.06, 0.22, WOOD, 0, 0.84, 0);
+  b.box(0.68, 0.06, 0.2, WOOD, 0, 0.9, 0);
+  // lush climbing vines & blossoms
+  for (let k = 0; k < 9; k++) {
+    const t = k / 8;
+    const x = -0.42 + t * 0.84;
+    const y = 0.88 + Math.sin(t * Math.PI) * 0.12;
+    b.ball(0.08, k % 2 ? LEAF : LEAF2, x, y, (k % 2 ? 0.06 : -0.06), {}, 'leaf', 0);
+    b.ball(0.042, ['#ff8fb1', '#ffd23d', '#ffffff', '#e8a0ff'][k % 4], x, y + 0.04, (k % 2 ? 0.11 : -0.11), {}, 'smooth', 0);
+  }
+  for (const sx of [-1, 1]) b.glowBall(0.038, '#ffe08a', 6, sx * 0.32, 0.79, 0);
+  b.light(0, 0.82, 0, '#ffe09a', 1.8);
+}
+
+function cherryTree(b, c) {
+  b.cyl(0.36, 0.4, 0.03, '#7ac062', 0, 0, 0, {}, 'leaf', 10);
+  // sculpted trunk + forks
+  b.cyl(0.06, 0.09, 0.56, '#5c3c2e', 0, 0.03, 0, {}, 'rough', 7);
+  b.cyl(0.035, 0.05, 0.28, '#5c3c2e', 0.12, 0.44, 0.06, { rz: -0.55 }, 'rough', 6);
+  b.cyl(0.035, 0.05, 0.26, '#5c3c2e', -0.12, 0.46, -0.06, { rz: 0.5 }, 'rough', 6);
+  // lush sakura-pink & cream blossom cloud
+  const puffs = [
+    [0, 0.86, 0, 0.27, '#f8a8c8'], [-0.22, 0.72, 0.08, 0.21, '#f490b8'], [0.23, 0.74, -0.06, 0.22, '#fcc2d8'],
+    [0.06, 0.72, 0.22, 0.19, '#f69cc0'], [-0.08, 0.74, -0.22, 0.2, '#ffd8e8'],
+  ];
+  for (const [x, y, z, r, col] of puffs) b.ball(r, col, x, y, z, { sy: 0.82 }, 'smooth', 1);
+  // fallen pink petals on grass
+  for (const [x, z] of [[0.22, 0.22], [-0.24, 0.16], [0.12, -0.24], [-0.18, -0.2]]) b.box(0.07, 0.012, 0.05, '#f8b4d0', x, 0.032, z, { ry: x * 4 }, 'smooth');
+  // warm branch lantern
+  b.glowBall(0.042, '#ffd278', 6, 0.24, 0.54, 0.14);
+  b.light(0.24, 0.54, 0.14, '#ffd28a', 1.6);
+}
+
+function pergola(b, c) {
+  // walkable slatted cedar pergola covered in hanging vines & wisteria blossoms (fits over roads!)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.box(0.11, 0.07, 0.11, c.stone, sx * 0.4, 0, sz * 0.4, {}, 'rough');
+    b.box(0.065, 0.76, 0.065, WOOD_D, sx * 0.4, 0.07, sz * 0.4);
+  }
+  for (const sz of [-1, 1]) b.box(0.92, 0.055, 0.06, WOOD, 0, 0.83, sz * 0.4);
+  for (let k = 0; k < 5; k++) b.box(0.045, 0.04, 0.92, WOOD, -0.36 + k * 0.18, 0.885, 0);
+  // trailing foliage & hanging wisteria clusters on top
+  for (let k = 0; k < 8; k++) {
+    const x = -0.34 + (k % 4) * 0.22, z = k < 4 ? -0.24 : 0.24;
+    b.ball(0.09, k % 2 ? LEAF : LEAF2, x, 0.94, z, { sy: 0.65 }, 'leaf', 0);
+    if (k % 2 === 0) b.cone(0.045, 0.14, '#b892f0', x, 0.72, z, { rx: Math.PI }, 'smooth', 6);
+  }
+  for (const sx of [-1, 1]) b.glowBall(0.038, '#ffe09a', 5.5, sx * 0.4, 0.78, 0.4);
+  b.light(0, 0.8, 0, '#ffe09a', 1.8);
+}
+
+function koiPond(b, c) {
+  // hollow stone-rimmed garden pond (zero z-fighting!), floating lily pads, lotus & lantern
+  b.box(0.92, 0.035, 0.92, '#6eb156', 0, 0, 0, {}, 'leaf');
+  // stone boulder perimeter rim up to y = 0.16
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    b.ball(0.095 + (k % 2) * 0.02, k % 2 ? '#8c909a' : '#787c86', Math.cos(a) * 0.37, 0.09, Math.sin(a) * 0.37, { sy: 0.72 }, 'rough', 0);
+  }
+  // recessed sparkling water basin inside rim
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 14), mats.water());
+  w.position.set(0, 0.085, 0);
+  w.castShadow = false;
+  w.receiveShadow = true;
+  b.part(w);
+  // lily pads & lotus blooms floating cleanly above water (y = 0.118)
+  for (const [x, z, r] of [[-0.14, -0.08, 0.08], [0.12, 0.12, 0.075], [-0.04, 0.18, 0.06], [0.16, -0.14, 0.07]]) {
+    b.cyl(r, r, 0.014, '#4ca64e', x, 0.114, z, {}, 'leaf', 8);
+  }
+  b.ball(0.042, '#ff8eb8', -0.14, 0.145, -0.08, { sy: 0.7 }, 'smooth', 0);
+  b.ball(0.036, '#ffd2e4', 0.12, 0.142, 0.12, { sy: 0.7 }, 'smooth', 0);
+  // miniature stone garden lantern beside pond
+  b.cyl(0.045, 0.055, 0.18, '#969aa4', -0.34, 0.04, -0.34, {}, 'rough', 6);
+  b.glowBox(0.065, 0.07, 0.065, '#ffd078', 6, -0.34, 0.22, -0.34);
+  b.cone(0.09, 0.06, '#8c909a', -0.34, 0.29, -0.34, { ry: Math.PI / 4 }, 'rough', 4);
+  b.light(-0.34, 0.32, -0.34, '#ffd078', 1.6);
+}
+
+function plazaSquare(b, c) {
+  // walkable 2x2 patterned cobblestone & terracotta town square with compass medallion & 4 corner lamps
+  b.box(1.94, 0.035, 1.94, '#b8b6ae', 0, 0, 0, {}, 'rough');
+  // 4 terracotta quadrant inlays cleanly above base (y = 0.035..0.048)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.box(0.68, 0.015, 0.68, '#d49a74', sx * 0.48, 0.035, sz * 0.48, {}, 'rough');
+  }
+  // central octagonal stone compass medallion
+  b.cyl(0.46, 0.48, 0.02, '#e6e0d4', 0, 0.036, 0, {}, 'rough', 8);
+  b.cyl(0.28, 0.28, 0.02, '#c8684c', 0, 0.048, 0, {}, 'smooth', 8);
+  b.cyl(0.12, 0.12, 0.02, '#f0d27a', 0, 0.06, 0, {}, 'smooth', 8);
+  // 4 corner lamp bollards
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.cyl(0.035, 0.045, 0.42, DARK, sx * 0.84, 0.035, sz * 0.84, {}, 'solid', 6);
+    b.glowBall(0.05, '#ffe09a', 6, sx * 0.84, 0.48, sz * 0.84);
+  }
+  b.light(0.8, 0.55, 0.8, '#ffd88a', 1.8);
+  b.light(-0.8, 0.55, -0.8, '#ffd88a', 1.8);
+}
+
+function zenGarden(b, c) {
+  // walkable raked pale-gravel courtyard with smooth boulders, dwarf shrub & bamboo spout
+  b.box(0.92, 0.05, 0.92, WOOD_D, 0, 0, 0);
+  b.box(0.84, 0.03, 0.84, '#e6dfd0', 0, 0.042, 0, {}, 'rough');
+  // subtle raised gravel rake lines
+  for (let k = -3; k <= 3; k++) b.box(0.78, 0.01, 0.02, '#d8d0c0', 0, 0.072, k * 0.11, {}, 'rough');
+  // sculptural natural boulder cluster & dwarf pine in back corner
+  b.ball(0.14, '#7d828c', -0.22, 0.12, -0.22, { sy: 0.72 }, 'rough', 0);
+  b.ball(0.095, '#9296a0', -0.08, 0.1, -0.26, { sy: 0.65 }, 'rough', 0);
+  b.ball(0.11, '#3d7e52', 0.24, 0.15, -0.24, { sy: 0.75 }, 'leaf', 1);
+  // bamboo water spout & tiny basin
+  b.cyl(0.07, 0.075, 0.09, '#7a7e88', 0.24, 0.07, 0.22, {}, 'rough', 8);
+  b.cyl(0.05, 0.05, 0.02, '#62c4e0', 0.24, 0.15, 0.22, {}, 'smooth', 8);
+  b.cyl(0.015, 0.018, 0.18, '#7ca854', 0.34, 0.07, 0.22);
+  b.cyl(0.012, 0.012, 0.12, '#7ca854', 0.3, 0.2, 0.22, { rz: 1.2 });
+}
+
+function sundial(b, c) {
+  b.cyl(0.42, 0.46, 0.07, shade(c.stone, 0.95), 0, 0, 0, {}, 'rough', 8);
+  b.cyl(0.32, 0.36, 0.06, shade(c.stone, 1.1), 0, 0.07, 0, {}, 'rough', 8);
+  // fluted marble pedestal
+  b.cyl(0.09, 0.12, 0.38, '#ece6da', 0, 0.13, 0, {}, 'smooth', 8);
+  b.cyl(0.15, 0.13, 0.05, '#f4efe6', 0, 0.51, 0, {}, 'smooth', 10);
+  // gleaming brass dial & triangular gnomon
+  b.cyl(0.13, 0.13, 0.02, '#e2b33c', 0, 0.56, 0, {}, 'smooth', 12);
+  b.prism(0.025, 0.16, 0.13, '#d4a02c', 0, 0.58, 0, { ry: Math.PI / 2 }, 'smooth');
+  // 4 neat corner boxwood tufts
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.ball(0.075, LEAF2, sx * 0.34, 0.09, sz * 0.34, { sy: 0.8 }, 'leaf', 0);
+  b.glowBox(0.04, 0.04, 0.04, '#ffe09a', 4.5, 0, 0.14, 0.24);
+  b.light(0, 0.55, 0.2, '#ffe09a', 1.4);
+}
+
+function archGate(b, c) {
+  // walkable 2x2 monumental town gateway spanning wide roads, with banners & wall lanterns!
+  const stone = shade(c.stone, 1.05), trim = '#efe6d6';
+  for (const sx of [-1, 1]) {
+    // heavy masonry piers on far left & right (center x = -0.5..+0.5 completely clear!)
+    b.box(0.42, 0.14, 0.62, shade(stone, 0.86), sx * 0.72, 0, 0, {}, 'rough');
+    b.box(0.36, 0.82, 0.52, stone, sx * 0.72, 0.14, 0, {}, 'rough');
+    b.box(0.42, 0.06, 0.58, trim, sx * 0.72, 0.96, 0);
+    // wall lanterns facing the road
+    b.glowBox(0.07, 0.09, 0.07, '#ffc870', 6.5, sx * 0.52, 0.64, 0.22);
+    b.glowBox(0.07, 0.09, 0.07, '#ffc870', 6.5, sx * 0.52, 0.64, -0.22);
+  }
+  // overhead spanning bridge lintel & stepped cornice high above villagers (y = 0.92+)
+  b.box(1.88, 0.26, 0.48, stone, 0, 0.92, 0, {}, 'rough');
+  b.box(1.94, 0.07, 0.56, trim, 0, 1.18, 0);
+  // battlements / finials & central keystone crest
+  for (let k = 0; k < 5; k++) b.box(0.18, 0.14, 0.44, stone, -0.72 + k * 0.36, 1.25, 0, {}, 'rough');
+  b.box(0.24, 0.24, 0.52, c.roof, 0, 0.96, 0, {}, 'smooth');
+  b.box(0.12, 0.12, 0.54, '#ffd23d', 0, 1.02, 0, {}, 'smooth');
+  // fluttering twin banners on top
+  for (const sx of [-1, 1]) {
+    b.cyl(0.015, 0.015, 0.44, DARK, sx * 0.72, 1.38, 0);
+    b.part(flagPart(c.roof, sx * 0.72 + 0.015, 1.66, 0, 0.22, 0.12));
+  }
+  b.light(0, 0.85, 0.3, '#ffd08a', 2.4);
+}
+
+function pavilion(b, c, level) {
+  // 2x2 tiered lakeside/park pavilion with carved railings, tea table, sweeping double roof & 4 eaves lanterns
+  b.box(1.72, 0.14, 1.72, c.stone, 0, 0, 0, {}, 'rough');
+  b.box(0.56, 0.07, 0.24, shade(c.stone, 1.12), 0, 0, 0.92, {}, 'rough');
+  b.box(1.56, 0.04, 1.56, WOOD, 0, 0.14, 0);
+  const pillarCol = c.roof === STYLE.desa.roof ? '#b84238' : c.roof;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.cyl(0.055, 0.06, 0.68, pillarCol, sx * 0.62, 0.18, sz * 0.62, {}, 'solid', 8);
+    b.glowBall(0.048, '#ffd27a', 6, sx * 0.72, 0.78, sz * 0.72);
+  }
+  // railings on 3 sides (front open)
+  b.box(1.24, 0.12, 0.04, WOOD_D, 0, 0.22, -0.62);
+  for (const sx of [-1, 1]) b.box(0.04, 0.12, 1.24, WOOD_D, sx * 0.62, 0.22, 0);
+  // sweeping double-tiered roof
+  b.hip(1.96, 0.36, c.roof, 0, 0.86, 0, 'rough');
+  b.box(1.0, 0.14, 1.0, c.wall, 0, 1.1, 0);
+  b.hip(1.36, 0.34, shade(c.roof, 1.08), 0, 1.24, 0, 'rough');
+  b.ball(0.065, '#ffd23d', 0, 1.6, 0, {}, 'smooth', 0);
+  // cozy tea table inside
+  b.cyl(0.24, 0.24, 0.04, WOOD_D, 0, 0.28, 0, {}, 'solid', 10);
+  b.cyl(0.05, 0.06, 0.1, WOOD_D, 0, 0.18, 0);
+  b.ball(0.04, '#f4efe6', 0, 0.35, 0, { sy: 0.8 }, 'smooth', 0);
+  b.light(0, 0.65, 0, '#ffd898', 2.8);
+}
+
+// ---- Universal Grand Landmarks (+4, buildable on ANY island!)
+
+function grandFountain(b, c) {
+  // 2x2 triple-tiered illuminated marble centerpiece with recessed basin, 8 water arcs & corner floral urns
+  const marble = '#ece7dc', marbleD = '#c8c2b6';
+  b.box(1.94, 0.04, 1.94, marbleD, 0, 0, 0, {}, 'rough');
+  // 4 corner pedestals with floral urns & uplights
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.box(0.26, 0.2, 0.26, marble, sx * 0.78, 0.04, sz * 0.78, {}, 'rough');
+    b.cyl(0.09, 0.06, 0.12, '#d8c8a8', sx * 0.78, 0.24, sz * 0.78, {}, 'smooth', 8);
+    b.ball(0.09, LEAF, sx * 0.78, 0.38, sz * 0.78, {}, 'leaf', 0);
+    b.glowBall(0.04, '#ffe49e', 5.5, sx * 0.64, 0.14, sz * 0.64);
+  }
+  // hollow octagonal outer marble basin rim (12 segments, ZERO z-fighting!)
+  const rimSegs = 12, rimR = 0.72;
+  for (let k = 0; k < rimSegs; k++) {
+    const a = (k / rimSegs) * Math.PI * 2;
+    const x = Math.cos(a) * rimR, z = Math.sin(a) * rimR;
+    b.box(0.4, 0.22, 0.12, marble, x, 0.04, z, { ry: -a + Math.PI / 2 }, 'rough');
+    b.box(0.42, 0.04, 0.16, '#f6f2ea', x, 0.26, z, { ry: -a + Math.PI / 2 }, 'smooth');
+  }
+  // recessed lower water basin (y = 0.18, clearly below rim top y = 0.30!)
+  const lowerWater = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.04, 16), mats.water());
+  lowerWater.position.set(0, 0.19, 0);
+  lowerWater.castShadow = false;
+  lowerWater.receiveShadow = true;
+  b.part(lowerWater);
+  // central carved column, middle bowl (y = 0.56) & top bowl (y = 0.92)
+  b.cyl(0.16, 0.22, 0.52, marble, 0, 0.04, 0, {}, 'smooth', 10);
+  b.cyl(0.42, 0.2, 0.12, marble, 0, 0.52, 0, {}, 'smooth', 12);
+  const midWater = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 12), mats.water());
+  midWater.position.set(0, 0.65, 0);
+  midWater.castShadow = false;
+  b.part(midWater);
+  b.cyl(0.09, 0.12, 0.34, marble, 0, 0.64, 0, {}, 'smooth', 10);
+  b.cyl(0.24, 0.11, 0.1, '#f4efe6', 0, 0.94, 0, {}, 'smooth', 10);
+  // animated central jet plume
+  const plume = new THREE.Group();
+  plume.position.set(0, 1.04, 0);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, 0.28, 8), mats.waterFoam());
+  stem.position.y = 0.14;
+  stem.castShadow = false;
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), mats.waterFoam());
+  crown.position.y = 0.3;
+  crown.scale.set(1.2, 0.65, 1.2);
+  crown.castShadow = false;
+  plume.add(stem, crown);
+  plume.userData.bob = 1;
+  b.part(plume);
+  // 8 arcing streams from middle bowl into lower basin
+  const arcs = new THREE.Group();
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.025, 0.52, 5), mats.water());
+    arc.position.set(Math.cos(a) * 0.45, 0.44, Math.sin(a) * 0.45);
+    arc.rotation.y = -a;
+    arc.rotation.z = 0.3;
+    arc.castShadow = false;
+    arcs.add(arc);
+  }
+  arcs.userData.fountainArcs = 1;
+  b.part(arcs);
+  // animated water ripples strictly inside the lower basin
+  const rippleGeo = new THREE.PlaneGeometry(1.24, 1.24);
+  rippleGeo.rotateX(-Math.PI / 2);
+  const ripple = new THREE.Mesh(rippleGeo, mats.fountainRipple());
+  ripple.position.set(0, 0.214, 0);
+  ripple.renderOrder = 3;
+  ripple.castShadow = false;
+  ripple.receiveShadow = false;
+  ripple.userData.noMirror = true;
+  b.part(ripple);
+  b.light(0, 0.85, 0, '#ffe8b4', 2.4);
+}
+
+function conservatory(b, c) {
+  // 2x2 grand Victorian Botanical Dome with white iron ribs, glass dome, lush exotic canopy & warm night glow
+  const stone = '#e6e0d4', iron = '#f4f6fa', glass = '#b2e6f8';
+  b.box(1.92, 0.06, 1.92, stone, 0, 0, 0, {}, 'rough');
+  // stepped stone plinth & front stairs
+  b.cyl(0.84, 0.88, 0.14, '#dcd5c6', 0, 0.06, 0, {}, 'rough', 12);
+  b.box(0.64, 0.08, 0.34, stone, 0, 0.06, 0.82, {}, 'rough');
+  // lower white-iron & glass rotunda drum
+  b.cyl(0.76, 0.78, 0.44, glass, 0, 0.2, 0, {}, 'smooth', 14);
+  // soaring ribbed botanical glass dome
+  b.dome(0.76, '#c4eefc', 0, 0.64, 0, { sy: 0.92 }, 'smooth', 16);
+  // proud white iron vertical columns, warm glowing glass panes & dome ribs
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    b.box(0.045, 0.46, 0.045, iron, Math.cos(a) * 0.78, 0.2, Math.sin(a) * 0.78);
+    b.box(0.04, 0.56, 0.04, iron, Math.cos(a) * 0.56, 0.64, Math.sin(a) * 0.56, { ry: -a, rz: 0.68 });
+    // warm golden glass bay windows glowing at night + lush botanical perimeter planters
+    const pa = a + Math.PI / 8;
+    b.glowBox(0.32, 0.3, 0.03, '#ffe49e', 4.0, Math.cos(pa) * 0.76, 0.26, Math.sin(pa) * 0.76, { ry: -pa + Math.PI / 2 }, '#9ad8f0');
+    if (k % 2 === 0 && Math.sin(pa) < 0.75) {
+      b.ball(0.11, LEAF, Math.cos(pa) * 0.86, 0.22, Math.sin(pa) * 0.86, { sy: 0.8 }, 'leaf', 0);
+      b.ball(0.045, k % 4 === 0 ? '#ff8fb1' : '#ffd23d', Math.cos(pa) * 0.9, 0.28, Math.sin(pa) * 0.9, {}, 'smooth', 0);
+    }
+  }
+  b.cyl(0.8, 0.8, 0.05, iron, 0, 0.62, 0, {}, 'smooth', 16);
+  // ornate lantern cupola & golden spire finial
+  b.cyl(0.22, 0.24, 0.18, iron, 0, 1.32, 0, {}, 'smooth', 10);
+  b.glowBox(0.24, 0.12, 0.24, '#ffe49e', 5, 0, 1.35, 0, {}, '#9edcf4');
+  b.cone(0.26, 0.24, '#4e9682', 0, 1.5, 0, {}, 'smooth', 10);
+  b.ball(0.05, '#ffd23d', 0, 1.76, 0, {}, 'smooth', 0);
+  // arched entrance porch & lush garden palms flanking entrance
+  b.box(0.46, 0.44, 0.28, iron, 0, 0.2, 0.74);
+  b.glowBox(0.32, 0.36, 0.04, '#ffe5a4', 4.5, 0, 0.22, 0.89, {}, '#80c8e8');
+  for (const sx of [-1, 1]) {
+    b.cyl(0.07, 0.06, 0.14, '#c8724e', sx * 0.52, 0.06, 0.78, {}, 'rough', 8);
+    b.ball(0.13, LEAF, sx * 0.52, 0.28, 0.78, {}, 'leaf', 1);
+  }
+  b.light(0, 0.9, 0.2, '#ffe8b0', 3.0);
+}
+
+function stoneAqueduct(b, c) {
+  // 2x2 walkable monumental stone spring aqueduct with overhead recessed sparkling water channel!
+  const stone = '#dcd5c6', stoneD = '#b8b0a0';
+  // 4 sturdy dressed-stone piers leaving wide walkable central road channel (x = -0.5..+0.5 clear!)
+  for (const sx of [-1, 1]) {
+    b.box(0.44, 0.16, 0.58, stoneD, sx * 0.72, 0, 0, {}, 'rough');
+    b.box(0.38, 0.98, 0.48, stone, sx * 0.72, 0.16, 0, {}, 'rough');
+    b.box(0.44, 0.07, 0.54, '#ece6da', sx * 0.72, 1.14, 0);
+    // curved arch haunches framing the tall central opening
+    b.box(0.24, 0.2, 0.44, stone, sx * 0.44, 0.92, 0, { rz: sx * 0.45 }, 'rough');
+    // warm pier wall torches
+    b.glowBall(0.05, '#ffb85a', 6.5, sx * 0.5, 0.7, 0.24);
+  }
+  // upper aqueduct bridge deck + hollow side parapet walls holding sparkling water channel!
+  b.box(1.94, 0.18, 0.54, stone, 0, 1.06, 0, {}, 'rough');
+  for (const sz of [-1, 1]) b.box(1.94, 0.16, 0.09, '#ece6da', 0, 1.24, sz * 0.22, {}, 'rough');
+  // gleaming spring water flowing along the recessed top channel (y = 1.26..1.34, inside walls y = 1.24..1.40)
+  const stream = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.06, 0.34), mats.water());
+  stream.position.set(0, 1.31, 0);
+  stream.castShadow = false;
+  stream.receiveShadow = true;
+  b.part(stream);
+  b.light(0, 0.95, 0.35, '#ffd088', 2.4);
+}
+
+function starlightSpire(b, c) {
+  // 2x2 elevated marble & indigo terrace crowned with rotating brass astrolabe rings & floating crystal beacon
+  const marble = '#efeae0', indigo = '#344678', gold = '#e8be4a';
+  b.cyl(0.92, 0.96, 0.12, '#d4cec2', 0, 0, 0, {}, 'rough', 12);
+  b.cyl(0.76, 0.8, 0.12, marble, 0, 0.12, 0, {}, 'rough', 12);
+  b.cyl(0.62, 0.62, 0.03, indigo, 0, 0.24, 0, {}, 'smooth', 12);
+  // front marble stairs
+  b.box(0.5, 0.12, 0.28, marble, 0, 0, 0.84, {}, 'rough');
+  // 6 slender marble colonnade pillars
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + 0.52;
+    b.cyl(0.045, 0.05, 0.72, marble, Math.cos(a) * 0.56, 0.24, Math.sin(a) * 0.56, {}, 'smooth', 8);
+    b.glowBall(0.038, '#9df0ff', 5.5, Math.cos(a) * 0.56, 1.0, Math.sin(a) * 0.56);
+  }
+  // arched ring cornice above pillars
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    b.box(0.62, 0.07, 0.09, marble, Math.cos(a) * 0.49, 0.96, Math.sin(a) * 0.49, { ry: -a + Math.PI / 2 }, 'smooth');
+  }
+  // central dais + slowly rotating brass celestial rings (strictly astronomical/architectural!)
+  b.cyl(0.18, 0.24, 0.26, marble, 0, 0.26, 0, {}, 'smooth', 8);
+  const rings = new THREE.Group();
+  rings.position.set(0, 1.28, 0);
+  const r1 = partMesh(new THREE.TorusGeometry(0.36, 0.024, 6, 20), gold, mats.smooth());
+  const r2 = partMesh(new THREE.TorusGeometry(0.28, 0.02, 6, 18), '#f5d97a', mats.smooth());
+  r2.rotation.x = Math.PI / 2.4;
+  r2.rotation.z = 0.4;
+  rings.add(r1, r2);
+  rings.userData.spin = 'y';
+  b.part(rings);
+  // floating glowing cyan-gold starlight crystal core
+  const core = new THREE.Group();
+  const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), mats.glow('#8af8ff', 6.5, '#78c8e8', true));
+  core.add(crys);
+  core.position.set(0, 1.28, 0);
+  core.userData.float = 1;
+  b.part(core);
+  b.light(0, 1.3, 0, '#9be8ff', 3.2);
+}
+
 const BUILDERS = {
   balai, vila, apartemen, ladang, penebang, tambang, nelayan, bijih, pasir, kristal, kincir, gudang, bengkel, pasar, kedai, toko,
   sumur, taman, lampu, pohon: pohonHias, bunga, bangku, airmancur, monumen, lumbung, rumahpohon: rumahPohon, observatorium, obelisk,
   menarajam: menaraJam, pohonkehidupan: pohonKehidupan,
   peternakan, kebun, penggergajian, tungku, kaca, klinik, sekolah, perpustakaan, taman_bermain: tamanBermain, panggung, menara_air: menaraAir,
   pemadam, roti, lab, pelabuhan, bank, museum, seawall, terracewall, windbreak, scout, guard,
+  // v1.4 Grand Architect (+44!)
+  pondok, townhouse, rowhouse, boathouse, courtyard, manor,
+  berryfarm, apiary, herbgarden, dairy, greenhouse, carpenter, foundry,
+  teahouse, florist, postoffice, bookshop, inn, bathhouse, clockpavilion,
+  hedge, fence_wood: fenceWood, stone_wall: stoneWall, signpost, planter, campfire, cypress,
+  garden_lamp: gardenLamp, picnic, lantern_post: lanternPost, flower_cart: flowerCart, flower_arch: flowerArch,
+  cherry_tree: cherryTree, pergola, koi_pond: koiPond, plaza_square: plazaSquare, zen_garden: zenGarden,
+  sundial, arch_gate: archGate, pavilion,
+  grand_fountain: grandFountain, conservatory, stone_aqueduct: stoneAqueduct, starlight_spire: starlightSpire,
 };
 
 /**
