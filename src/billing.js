@@ -41,13 +41,16 @@ async function persist(value) {
   notify();
 }
 
-async function plugin() {
-  if (!native) return null;
-  if (NP) return NP;
+// Never return a Capacitor plugin Proxy from an async function: JS Promise resolution checks
+// `.then` on returned objects, which Capacitor's Proxy intercepts as a native call
+// (`NativePurchases.then()`), rejecting unhandled and hanging the outer Promise forever!
+async function loadPlugin() {
+  if (!native) return false;
+  if (NP) return true;
   const mod = await import('@capgo/native-purchases');
   NP = mod.NativePurchases;
   TYPE_INAPP = mod.PURCHASE_TYPE?.INAPP || 'inapp';
-  return NP;
+  return !!NP;
 }
 
 const isRemoveAds = (t) => t && t.productIdentifier === REMOVE_ADS_ID;
@@ -55,14 +58,13 @@ const isPurchased = (t) => String(t.purchaseState ?? '1') === '1';
 
 /** Ask Google Play which purchases this account owns; acknowledge any that are still unacknowledged. */
 async function syncWithStore() {
-  const P = await plugin();
-  if (!P) return;
-  const { purchases = [] } = await P.getPurchases({ productType: TYPE_INAPP });
+  if (!(await loadPlugin())) return;
+  const { purchases = [] } = await NP.getPurchases({ productType: TYPE_INAPP });
   const mine = purchases.filter(isRemoveAds);
   const ok = mine.find(isPurchased);
   if (ok) {
     if (ok.isAcknowledged === false && ok.purchaseToken) {
-      await P.acknowledgePurchase({ purchaseToken: ok.purchaseToken }).catch((e) => console.warn('acknowledge', e));
+      await NP.acknowledgePurchase({ purchaseToken: ok.purchaseToken }).catch((e) => console.warn('acknowledge', e));
     }
     if (!owned) await persist(true);
   } else if (owned && !mine.length) {
@@ -72,10 +74,9 @@ async function syncWithStore() {
 }
 
 async function loadPrice() {
-  const P = await plugin();
-  if (!P) return;
+  if (!(await loadPlugin())) return;
   try {
-    const { product } = await P.getProduct({ productIdentifier: REMOVE_ADS_ID, productType: TYPE_INAPP });
+    const { product } = await NP.getProduct({ productIdentifier: REMOVE_ADS_ID, productType: TYPE_INAPP });
     if (product?.priceString) {
       price = product.priceString;
       notify();
@@ -114,8 +115,8 @@ export async function initBilling() {
   }
   if (!native) return;
   try {
-    const P = await plugin();
-    const { isBillingSupported } = await P.isBillingSupported();
+    if (!(await loadPlugin())) return;
+    const { isBillingSupported } = await NP.isBillingSupported();
     if (!isBillingSupported) return;
   } catch (e) {
     console.warn('billing unavailable', e);
@@ -146,10 +147,10 @@ export async function buyRemoveAds() {
     return 'owned';
   }
   try {
-    const P = await plugin();
-    const t = await P.purchaseProduct({ productIdentifier: REMOVE_ADS_ID, productType: TYPE_INAPP, autoAcknowledgePurchases: true });
+    if (!(await loadPlugin())) return 'error';
+    const t = await NP.purchaseProduct({ productIdentifier: REMOVE_ADS_ID, productType: TYPE_INAPP, autoAcknowledgePurchases: true });
     if (isRemoveAds(t) && isPurchased(t)) {
-      if (t.isAcknowledged === false && t.purchaseToken) await P.acknowledgePurchase({ purchaseToken: t.purchaseToken }).catch(() => {});
+      if (t.isAcknowledged === false && t.purchaseToken) await NP.acknowledgePurchase({ purchaseToken: t.purchaseToken }).catch(() => {});
       await persist(true);
       return 'owned';
     }
@@ -172,8 +173,8 @@ export async function buyRemoveAds() {
 export async function restorePurchases() {
   if (!native) return owned;
   try {
-    const P = await plugin();
-    await P.restorePurchases().catch((e) => console.warn('restore', e));
+    if (!(await loadPlugin())) return owned;
+    await NP.restorePurchases().catch((e) => console.warn('restore', e));
     await syncWithStore();
   } catch (e) {
     console.warn('restore', e);

@@ -25,7 +25,7 @@ const escH = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 // big icon on top of an announcement (sits above the spinning .burst background)
 const evIcon = (name) => `<div style="position:relative;margin:0 auto 0.2em">${icon(name || 'event', 'xl')}</div>`;
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const SPLASH_MIN_MS = 1700; // how long the studio card shows at least
 const SPLASH_T0 = performance.now(); // when the page (and the splash) came up
 const TITLE_HOUR = 10.5;
@@ -119,8 +119,8 @@ class App {
       } catch {}
       if (fresh) this.begin();
     }, wait + 450);
-    // billing first, so a player who bought Remove Ads never sees a banner flash in
-    initBilling().finally(() => initAds());
+    // billing first (with a bounded 4s ceiling so slow/offline Play Billing can never stall AdMob)
+    Promise.race([initBilling().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]).finally(() => initAds());
     onBillingChange(() => this.ui.onBillingChange?.());
   }
 
@@ -678,6 +678,7 @@ class App {
     this.lastFrame = this.last;
     this.audio.resume();
     refreshPurchases();
+    if (this.started) showBanner();
     const away = (Date.now() - (this.hiddenAt || Date.now())) / 1000;
     const off = this.game.applyOffline(away);
     if (off && Object.keys(off.got).length && this.started) {
